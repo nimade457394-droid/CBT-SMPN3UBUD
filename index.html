@@ -225,14 +225,10 @@
       const ua = navigator.userAgent || "";
       const vendor = navigator.vendor || "";
 
-      // Chrome di Android/Windows/Mac/Linux menggunakan 'Chrome/', di iOS menggunakan 'CriOS/'
       const hasChromeToken = /Chrome\//.test(ua) || /CriOS\//.test(ua);
       const isGoogleVendor = /Google Inc/.test(vendor) || /CriOS\//.test(ua);
-
-      // Daftar browser lain yang sering menyamar atau berbasis Chromium
       const isOtherBrowser = /Edg\/|Edge\/|OPR\/|Opera|UCBrowser|UCWEB|SamsungBrowser|Firefox|FxiOS|Brave|YaBrowser|Vivaldi|DuckDuckGo|MiuiBrowser|VivoBrowser|OppoBrowser|HeyTapBrowser|QQBrowser|Baidu|Maxthon|Sogou|360SE|360EE|Puffin/i.test(ua);
 
-      // Pengecekan objek internal Chrome (khusus desktop/Android)
       const isIOSChrome = /CriOS\//.test(ua);
       const hasWindowChrome = isIOSChrome || (typeof window.chrome !== "undefined");
 
@@ -293,6 +289,32 @@
       return array;
     }
 
+    // Acak urutan soal PG sekaligus mengacak opsi (mendukung 2, 3, 4, atau 5 opsi)
+    function prepareShuffledPG(pgArray) {
+      const shuffledQuestions = shuffleArray([...(pgArray || [])]);
+      const positionalRegex = /(semua\s*(jawaban\s*)?(benar|salah)|a\s*(dan|&|,)\s*b|b\s*(dan|&|,)\s*c|c\s*(dan|&|,)\s*d|d\s*(dan|&|,)\s*e|tidak\s*ada\s*(jawaban\s*)?yang\s*benar)/i;
+
+      return shuffledQuestions.map(q => {
+        let opts = Array.isArray(q.options) && q.options.length > 0
+          ? q.options.map(item => ({ ...item }))
+          : ['a', 'b', 'c', 'd', 'e']
+              .filter(k => q[k] !== undefined && String(q[k]).trim() !== "")
+              .map(k => ({ orig: k.toUpperCase(), text: q[k] }));
+
+        const hasPositionalText = opts.some(o => positionalRegex.test(String(o.text || "")));
+        if (!hasPositionalText && opts.length > 2) {
+          opts = shuffleArray(opts);
+        } else if (!hasPositionalText && opts.length === 2) {
+          const isTrueFalse = opts.some(o => /^(benar|salah|ya|tidak|true|false)$/i.test(String(o.text || "").trim()));
+          if (!isTrueFalse) {
+            opts = shuffleArray(opts);
+          }
+        }
+
+        return { ...q, shuffledOpts: opts };
+      });
+    }
+
     function kioskMode() {
       const el = document.documentElement;
       if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
@@ -321,7 +343,6 @@
       let t = new Date().toLocaleTimeString();
       cheatLog.push(`[${t}] ${reason}`);
 
-      // Langsung tutup layar dengan overlay hitam
       document.getElementById('securityReason').innerHTML = `${blockMessage}<br><span class="text-yellow-400 font-bold mt-2 block">Pelanggaran ke-${cheatCount} dari 3</span>`;
       document.getElementById('securityOverlay').style.display = 'block';
 
@@ -343,7 +364,7 @@
       kioskMode();
     }
 
-    // 1. Deteksi Tombol Screenshot & Pintasan Keyboard (PC/Laptop/Mac)
+    // 1. Deteksi Tombol Screenshot & Pintasan Keyboard
     window.addEventListener('keyup', (e) => {
       if (e.key === 'PrintScreen' || e.keyCode === 44) {
         if (navigator.clipboard) {
@@ -357,7 +378,6 @@
     });
 
     window.addEventListener('keydown', (e) => {
-      // Blokir PrintScreen, Ctrl+P, Ctrl+S, Ctrl+Shift+I (Inspect), Win+Shift+S, Cmd+Shift+3/4
       const isMacScreenshot = e.metaKey && e.shiftKey && ['3', '4', '5'].includes(e.key);
       const isWinSnipping = (e.metaKey || e.key === 'Meta') && e.shiftKey && e.key.toLowerCase() === 's';
       const isDevTools = (e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].includes(e.key.toUpperCase())) || e.key === 'F12';
@@ -375,10 +395,9 @@
       }
     });
 
-    // 2. Deteksi Kehilangan Fokus (Menangkap Overlay Screenshot HP / Pindah Aplikasi)
+    // 2. Deteksi Kehilangan Fokus
     window.addEventListener('blur', () => {
       if (timeLeft > 0) {
-        // Segera gelapkan layar sebelum sistem OS mengambil gambar
         document.getElementById('securityOverlay').style.display = 'block';
         triggerViolation(
           "Keluar Layar / Overlay Sistem (Screenshot/Notifikasi)",
@@ -479,7 +498,7 @@
         return;
       }
       
-      questionsPG = shuffleArray(resQuestions.pg || []);
+      questionsPG = prepareShuffledPG(resQuestions.pg || []);
       questionsESAI = shuffleArray(resQuestions.esai || []);
       
       if (!timerInterval) startTimer();
@@ -527,21 +546,25 @@
       }
       
       const q = questions[idx];
+      const qId = (q.id !== undefined) ? q.id : idx;
       document.getElementById('infoNomor').innerText = "Nomor " + (idx + 1);
       
       let h = q.img ? `<img src="${q.img}" class="max-w-full h-48 mx-auto mb-6 rounded shadow pointer-events-none">` : '';
       h += `<div class="text-2xl mb-8 font-bold">${q.soal}</div>`;
       
       if (currentMode === 'PG') {
-        ['a','b','c','d'].forEach(o => {
-          const val = o.toUpperCase();
-          const ch = answers["PG_"+idx] === val ? 'checked' : '';
+        const displayLabels = ['A', 'B', 'C', 'D', 'E'];
+        const optsList = q.shuffledOpts || q.options || [];
+
+        optsList.forEach((item, optIdx) => {
+          const labelHuruf = displayLabels[optIdx] || String.fromCharCode(65 + optIdx);
+          const ch = answers["PG_" + qId] === item.orig ? 'checked' : '';
           h += `<label class="block p-4 border rounded-xl mb-3 cursor-pointer hover:bg-blue-50 transition">
-                  <input type="radio" name="opt" value="${val}" ${ch} onclick="saveAns('${val}')"> ${val}. ${q[o]}
+                  <input type="radio" name="opt" value="${item.orig}" ${ch} onclick="saveAns('${item.orig}')"> ${labelHuruf}. ${item.text}
                 </label>`;
         });
       } else {
-        const val = answers["ESAI_"+idx] || "";
+        const val = answers["ESAI_" + qId] || "";
         h += `<textarea oninput="saveAns(this.value)" class="w-full border-2 p-4 rounded-xl h-48 focus:ring-4 focus:ring-emerald-50" placeholder="Tulis jawaban esai Anda di sini...">${val}</textarea>`;
       }
       
@@ -556,14 +579,16 @@
       document.getElementById('nextBtn').classList.toggle('hidden', isLast);
       
       const fBtn = document.getElementById('finishBtn');
-      const isOverallFinishAvailable = (currentMode === 'ESAI' && isLast);
+      const isOverallFinishAvailable = (currentMode === 'ESAI' && isLast) || (currentMode === 'PG' && isLast && questionsESAI.length === 0);
       fBtn.classList.toggle('hidden', !isOverallFinishAvailable);
       
       updateNavUI();
     }
 
     function saveAns(v) {
-      answers[currentMode + "_" + currentIdx] = v;
+      const q = questions[currentIdx];
+      const qId = (q && q.id !== undefined) ? q.id : currentIdx;
+      answers[currentMode + "_" + qId] = v;
       updateNavUI();
     }
 
@@ -583,7 +608,9 @@
       document.querySelectorAll('.question-nav').forEach((el, i) => {
         el.classList.remove('active', 'done');
         if (i === currentIdx) el.classList.add('active');
-        if (answers[currentMode + "_" + i]) el.classList.add('done');
+        const q = questions[i];
+        const qId = (q && q.id !== undefined) ? q.id : i;
+        if (answers[currentMode + "_" + qId]) el.classList.add('done');
       });
     }
 
@@ -605,28 +632,28 @@
 
     async function finalSubmit(statusOverride = "Selesai Normal") {
       clearInterval(timerInterval);
-      timeLeft = 0; // Hentikan deteksi pelanggaran saat proses submit
+      timeLeft = 0;
       document.getElementById('securityOverlay').style.display = 'none';
       document.getElementById('examPage').innerHTML = "<div class='text-center py-20 font-black text-2xl'>MENGIRIM JAWABAN...<br><span class='text-sm font-normal'>Status: "+statusOverride+"</span></div>";
       
-      let keysMap = {};
-      questionsPG.forEach((q, idx) => {
-        keysMap[idx] = q.kunci;
-      });
-
-      await callGAS('processFinalSubmit', {
+      const res = await callGAS('processFinalSubmit', {
         kelas: userData.kelas, 
         row: userData.row, 
         answers: answers, 
-        keysMap: keysMap,
+        soalUrl: examConfig.soalUrl,
         status: statusOverride, 
         pelanggaran: cheatCount, 
         catatan: cheatLog.join("\n"),
         mapel: selectedMapel
       });
       
-      alert("Jawaban Berhasil Terkirim!");
-      location.reload();
+      if (res && res.success) {
+        alert("Jawaban Berhasil Terkirim!");
+        location.reload();
+      } else {
+        alert("Terjadi gangguan antrean jaringan: " + (res ? res.msg : "Koneksi terputus") + ". Sistem akan mencoba mengirim ulang...");
+        setTimeout(() => finalSubmit(statusOverride), 2000);
+      }
     }
 
     async function loadRekap(kls) {

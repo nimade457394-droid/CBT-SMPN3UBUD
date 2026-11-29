@@ -220,6 +220,47 @@
   </div>
 
   <script>
+    // --- DETEKSI WAJIB GOOGLE CHROME ---
+    function isStrictGoogleChrome() {
+      const ua = navigator.userAgent || "";
+      const vendor = navigator.vendor || "";
+
+      // Chrome di Android/Windows/Mac/Linux menggunakan 'Chrome/', di iOS menggunakan 'CriOS/'
+      const hasChromeToken = /Chrome\//.test(ua) || /CriOS\//.test(ua);
+      const isGoogleVendor = /Google Inc/.test(vendor) || /CriOS\//.test(ua);
+
+      // Daftar browser lain yang sering menyamar atau berbasis Chromium
+      const isOtherBrowser = /Edg\/|Edge\/|OPR\/|Opera|UCBrowser|UCWEB|SamsungBrowser|Firefox|FxiOS|Brave|YaBrowser|Vivaldi|DuckDuckGo|MiuiBrowser|VivoBrowser|OppoBrowser|HeyTapBrowser|QQBrowser|Baidu|Maxthon|Sogou|360SE|360EE|Puffin/i.test(ua);
+
+      // Pengecekan objek internal Chrome (khusus desktop/Android)
+      const isIOSChrome = /CriOS\//.test(ua);
+      const hasWindowChrome = isIOSChrome || (typeof window.chrome !== "undefined");
+
+      return hasChromeToken && isGoogleVendor && !isOtherBrowser && hasWindowChrome;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (!isStrictGoogleChrome()) {
+        document.body.innerHTML = `
+          <div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; background-color: #0f172a; color: white; padding: 24px; text-align: center; font-family: 'Segoe UI', sans-serif;">
+            <div style="max-width: 480px; background: #1e293b; padding: 40px 30px; border-radius: 24px; border: 2px solid #ef4444; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);">
+              <i class="fas fa-ban text-6xl text-red-500 mb-4"></i>
+              <h1 style="font-size: 26px; font-weight: 900; color: #f87171; margin-bottom: 12px;">BROWSER TIDAK DIDUKUNG</h1>
+              <p style="font-size: 16px; color: #cbd5e1; line-height: 1.6; margin-bottom: 24px;">
+                Sistem <strong>CBT SMPN 3 UBUD</strong> hanya dapat diakses menggunakan aplikasi <strong>Google Chrome</strong> resmi.<br><br>
+                Silakan tutup browser ini (Safari, UC Browser, Opera, Samsung Internet, dll.) dan buka kembali tautan ujian melalui <strong>Google Chrome</strong>.
+              </p>
+              <div style="background: #0f172a; padding: 12px; border-radius: 12px; font-size: 12px; color: #94a3b8; word-break: break-all;">
+                Terdeteksi: ${navigator.userAgent}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    });
+  </script>
+
+  <script>
     const GAS_URL = "https://script.google.com/macros/s/AKfycbx97YfjwAIVsKGNFcmvwf8M7RjVSk3gwVW-ta7J4JgBAF6LyakZcQbqlDc50zMGKzyf/exec";
     
     let userData = {}, questions = [], questionsPG = [], questionsESAI = [];
@@ -356,7 +397,22 @@
       }
     });
 
-    // 3. Deteksi Split Screen / Resize Layar
+    // 3. Deteksi Keluar Full Screen (Esc / Gesture Keluar Layar Penuh)
+    function handleFullscreenChange() {
+      const isFullscreen = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement;
+      if (!isFullscreen && timeLeft > 0) {
+        triggerViolation(
+          "Keluar Mode Layar Penuh (Full Screen / Tombol Esc)",
+          "Dilarang keluar dari mode layar penuh (Full Screen) selama ujian berlangsung!"
+        );
+      }
+    }
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    document.addEventListener('mozfullscreenchange', handleFullscreenChange);
+    document.addEventListener('MSFullscreenChange', handleFullscreenChange);
+
+    // 4. Deteksi Split Screen / Resize Layar
     window.addEventListener('resize', () => {
       if (timeLeft > 0) {
         if (window.innerWidth < screen.width * 0.8) {

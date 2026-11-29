@@ -203,7 +203,31 @@
     <!-- TEACHER DASHBOARD -->
     <div id="teacherDashboard" class="hidden mt-6 fade-in">
       <div class="bg-white p-8 rounded-3xl shadow-2xl border-t-[12px] border-emerald-600">
-        <h2 class="text-3xl font-black text-gray-800 mb-10">Review Hasil Ujian</h2>
+        <h2 class="text-3xl font-black text-gray-800 mb-6">Review Hasil Ujian</h2>
+
+        <!-- PANEL REFRESH CACHE SOAL (JIKA ADA REVISI MENDADAK DI GOOGLE DOCS) -->
+        <div class="bg-blue-50 border border-blue-200 p-4 rounded-2xl mb-8 flex flex-wrap gap-3 items-center justify-between">
+          <div class="flex items-center gap-2 text-blue-900 text-sm font-bold">
+            <i class="fas fa-sync-alt text-blue-700"></i>
+            <span>Revisi Soal / Kunci di Google Docs?</span>
+          </div>
+          <div class="flex flex-wrap gap-2 items-center">
+            <select id="refreshTingkat" class="border border-blue-200 p-2.5 rounded-xl bg-white text-sm font-bold text-gray-700">
+              <option value="7">Kelas 7</option>
+              <option value="8">Kelas 8</option>
+              <option value="9">Kelas 9</option>
+            </select>
+            <select id="refreshMapel" class="border border-blue-200 p-2.5 rounded-xl bg-white text-sm font-bold text-gray-700">
+              <option>Matematika</option><option>Bahasa Indonesia</option><option>PPKN</option><option>Seni/Prakarya</option>
+              <option>PJOK</option><option>Bahasa Bali</option><option>Informatika</option><option>Bahasa Inggris</option>
+              <option>IPA</option><option>IPS</option><option>Agama Hindu</option><option>Agama Islam</option><option>Agama Protestan</option><option>Agama Katolik</option>
+            </select>
+            <button id="btnRefreshCache" onclick="resetCacheSoal()" class="bg-blue-700 hover:bg-blue-800 text-white px-5 py-2.5 rounded-xl text-sm font-black transition shadow">
+              PERBARUI SOAL DARI DOCS
+            </button>
+          </div>
+        </div>
+
         <select id="selKls" onchange="loadRekap(this.value)" class="border-2 p-3 rounded-xl w-64 bg-white font-bold mb-6">
           <option value="">-- Pilih Kelas --</option>
           <option>7A</option><option>7B</option><option>7C</option><option>7D</option><option>7E</option><option>7F</option>
@@ -466,6 +490,22 @@
           document.getElementById('teacherDashboard').classList.remove('hidden');
         }
       } else alert(res ? res.msg : "Koneksi Gagal");
+    }
+
+    async function resetCacheSoal() {
+      const tingkat = document.getElementById('refreshTingkat').value;
+      const mapel = document.getElementById('refreshMapel').value;
+      const btn = document.getElementById('btnRefreshCache');
+      const originalText = btn.innerText;
+
+      btn.innerText = "MEMPERBARUI...";
+      btn.disabled = true;
+
+      const res = await callGAS('clearCache', { mapel, tingkat });
+      alert(res ? res.msg : "Gagal terhubung ke server.");
+
+      btn.innerText = originalText;
+      btn.disabled = false;
     }
 
     async function startExamSequence() {

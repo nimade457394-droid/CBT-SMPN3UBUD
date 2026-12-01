@@ -499,16 +499,16 @@
     document.addEventListener('mozfullscreenchange', handleFullscreenChange);
     document.addEventListener('MSFullscreenChange', handleFullscreenChange);
 
-    // 4. Deteksi Split Screen / Floating Window / Resize Layar
+   // 4. Deteksi Split Screen / Resize Layar (Blokir layar saja, skor pelanggaran dihitung saat fokus berpindah)
     window.addEventListener('resize', () => {
-      if (timeLeft > 0 && !isSubmitting) {
-        const isSplitWidth = window.innerWidth < screen.width * 0.75;
-        const isSplitHeight = window.innerHeight < screen.height * 0.55 && document.activeElement?.tagName !== 'TEXTAREA';
-        if (isSplitWidth || isSplitHeight) {
-          triggerViolation(
-            "Deteksi Split Screen / Floating Window",
-            "Jangan gunakan Split Screen atau jendela melayang (Floating App)! Kembalikan ke layar penuh."
-          );
+      if (timeLeft > 0) {
+        if (window.innerWidth < screen.width * 0.8) {
+          document.getElementById('securityReason').innerHTML = "Jangan gunakan Split Screen atau mengecilkan jendela browser!<br>Kembalikan ke layar penuh untuk melanjutkan.";
+          document.getElementById('securityOverlay').style.display = 'block';
+          if (!isWarningActive) {
+            isWarningActive = true;
+            cheatLog.push(`[${new Date().toLocaleTimeString()}] Deteksi Split Screen`);
+          }
         }
       }
     });

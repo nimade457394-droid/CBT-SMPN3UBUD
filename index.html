@@ -98,8 +98,8 @@
         <div class="bg-amber-50 border border-amber-200 text-amber-800 text-xs text-left p-4 rounded-2xl mb-6 space-y-1">
           <p class="font-black uppercase"><i class="fas fa-exclamation-triangle mr-1"></i> Perhatian Sebelum Mulai:</p>
           <p>• Aktifkan mode <b>Jangan Ganggu (Do Not Disturb)</b> di HP Anda.</p>
-          <p>• Keluar layar / notifikasi saat sistem terbuka dihitung <b>Pelanggaran</b> (Maksimal 3x).</p>
-          <p>• Jika benar-benar keluar sistem lalu login ulang pada <b>mapel yang sama</b>, akses diblokir kecuali sudah direset guru.</p>
+          <p>• Keluar layar / notifikasi saat ujian terbuka dihitung <b>Pelanggaran</b> (Maksimal 3x).</p>
+          <p>• Jika tab ujian sengaja ditutup lalu login ulang pada <b>mapel yang sama</b>, akses ditolak kecuali direset guru.</p>
         </div>
         <select id="mapel" class="w-full border-2 p-4 rounded-2xl mt-2 text-lg font-bold text-gray-700 bg-gray-50">
           <option>Matematika</option><option>Bahasa Indonesia</option><option>PPKN</option><option>Seni/Prakarya</option>
@@ -265,7 +265,7 @@
     let isWarningActive = false;
     let focusGuardInterval = null;
     let isSubmitting = false;
-    let hasExitedSent = false;
+    let hasTabCloseSent = false;
 
     async function callGAS(action, data = {}) {
       try {
@@ -276,57 +276,24 @@
       }
     }
 
-    // --- PENGUNCIAN PER MAPEL & PENYIMPANAN PROGRES LOKAL ---
-    function getSessionStorageKey(mapelName = "") {
+    // --- KUNCI PER MAPEL SAAT TAB DITUTUP ---
+    function getTabCloseLockKey(mapelName = "") {
       const kls = (userData.kelas || "").trim().toUpperCase();
       const uname = (userData.username || userData.nama || "").trim().toLowerCase();
       const mp = (mapelName || selectedMapel || document.getElementById('mapel')?.value || "").trim().toLowerCase();
-      return `CBT_SMPN3UBUD_${kls}_${uname}_${mp}`;
+      return `CBT_SMPN3UBUD_${kls}_${uname}_${mp}_TAB_CLOSED`;
     }
 
-    function setExamFinishedLock(statusText, mapelName = "") {
-      const key = `${getSessionStorageKey(mapelName)}_DONE`;
+    function setTabClosedLock(statusText, mapelName = "") {
+      const key = getTabCloseLockKey(mapelName);
       const data = { locked: true, status: statusText, at: new Date().toISOString() };
       try {
         localStorage.setItem(key, JSON.stringify(data));
-        sessionStorage.setItem(key, JSON.stringify(data));
       } catch (e) {}
     }
 
-    function getExamFinishedLock(mapelName = "") {
-      const key = `${getSessionStorageKey(mapelName)}_DONE`;
-      try {
-        const raw = localStorage.getItem(key) || sessionStorage.getItem(key);
-        return raw ? JSON.parse(raw) : null;
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function clearExamFinishedLock(mapelName = "") {
-      const key = `${getSessionStorageKey(mapelName)}_DONE`;
-      try {
-        localStorage.removeItem(key);
-        sessionStorage.removeItem(key);
-      } catch (e) {}
-    }
-
-    function saveExamDraft() {
-      if (!selectedMapel || isSubmitting) return;
-      const key = `${getSessionStorageKey(selectedMapel)}_DRAFT`;
-      const draft = {
-        answers: answers,
-        timeLeft: timeLeft,
-        cheatCount: cheatCount,
-        cheatLog: cheatLog
-      };
-      try {
-        localStorage.setItem(key, JSON.stringify(draft));
-      } catch (e) {}
-    }
-
-    function loadExamDraft(mapelName = "") {
-      const key = `${getSessionStorageKey(mapelName)}_DRAFT`;
+    function getTabClosedLock(mapelName = "") {
+      const key = getTabCloseLockKey(mapelName);
       try {
         const raw = localStorage.getItem(key);
         return raw ? JSON.parse(raw) : null;
@@ -335,27 +302,24 @@
       }
     }
 
-    function clearExamDraft(mapelName = "") {
-      const key = `${getSessionStorageKey(mapelName)}_DRAFT`;
+    function clearTabClosedLock(mapelName = "") {
+      const key = getTabCloseLockKey(mapelName);
       try {
         localStorage.removeItem(key);
       } catch (e) {}
     }
 
-    // Dicatat saat siswa benar-benar keluar dari halaman ujian (tutup/keluar sistem) agar login ulang pada mapel yang sama diblokir tanpa reset guru,
-    // sedangkan draf jawaban tetap disimpan di localStorage agar bisa dilanjutkan jika diizinkan.
-    function reportExitWhenLeavingPage(reasonText) {
-      if (timeLeft <= 0 || isSubmitting || hasExitedSent || !userData.kelas || !userData.row || !selectedMapel) return;
-      hasExitedSent = true;
-      saveExamDraft();
+    function reportTabClosedIfExamActive(reasonText) {
+      if (timeLeft <= 0 || isSubmitting || hasTabCloseSent || !userData.kelas || !userData.row || !selectedMapel) return;
+      hasTabCloseSent = true;
 
-      const statusLabel = "Keluar Sistem (Terkunci)";
+      const statusLabel = "Tab Ditutup (Terkunci)";
       const t = new Date().toLocaleTimeString();
       const updatedLog = [...cheatLog, `[${t}] ${reasonText}`];
-      setExamFinishedLock(statusLabel, selectedMapel);
+      setTabClosedLock(statusLabel, selectedMapel);
 
       const payload = JSON.stringify({
-        action: "markExamExited",
+        action: "markTabClosed",
         kelas: userData.kelas,
         row: userData.row,
         status: statusLabel,
@@ -429,7 +393,6 @@
       cheatCount++;
       const t = new Date().toLocaleTimeString();
       cheatLog.push(`[${t}] ${reason}`);
-      saveExamDraft();
       if (document.activeElement) { document.activeElement.blur(); }
       document.getElementById('securityReason').innerHTML = `
         ${blockMessage}<br>
@@ -482,7 +445,7 @@
       const isMacScreenshot = e.metaKey && e.shiftKey && ['3', '4', '5'].includes(e.key);
       const isWinSnipping = (e.metaKey || e.key === 'Meta') && e.shiftKey && e.key.toLowerCase() === 's';
       const isDevTools = (e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].includes(e.key.toUpperCase())) || e.key === 'F12';
-      const isPrintOrSave = e.ctrlKey && ['p', 's', 'u'].includes(e.key.toLowerCase());
+      const isPrintOrSave = (e.ctrlKey || e.metaKey) && ['p', 's', 'u'].includes(e.key.toLowerCase());
       if (e.key === 'PrintScreen' || isMacScreenshot || isWinSnipping || isDevTools || isPrintOrSave) {
         e.preventDefault();
         if (navigator.clipboard) { navigator.clipboard.writeText('AKSES DIBLOKIR').catch(() => {}); }
@@ -504,13 +467,13 @@
 
     window.addEventListener('pagehide', () => {
       if (timeLeft > 0 && !isSubmitting) {
-        reportExitWhenLeavingPage("Keluar Sistem / Menutup Halaman Ujian");
+        reportTabClosedIfExamActive("Menutup Tab / Keluar Halaman Ujian");
       }
     });
 
     window.addEventListener('beforeunload', () => {
       if (timeLeft > 0 && !isSubmitting) {
-        reportExitWhenLeavingPage("Keluar Sistem / Memuat Ulang Halaman Ujian");
+        reportTabClosedIfExamActive("Menutup Tab / Memuat Ulang Halaman Ujian");
       }
     });
 
@@ -534,7 +497,6 @@
           if (!isWarningActive) {
             isWarningActive = true;
             cheatLog.push(`[${new Date().toLocaleTimeString()}] Deteksi Split Screen`);
-            saveExamDraft();
           }
         }
       }
@@ -548,7 +510,7 @@
       const res = await callGAS('loginUser', { kelas: kls, username: user, password: pass, role: role });
       if (res && res.success) {
         userData = { ...res, kelas: kls, username: user };
-        hasExitedSent = false;
+        hasTabCloseSent = false;
         isSubmitting = false;
         document.getElementById('loginPage').classList.add('hidden');
         if (role === 'siswa') {
@@ -709,7 +671,7 @@
     async function startExamSequence() {
       const mapel = document.getElementById('mapel').value;
       selectedMapel = mapel;
-      hasExitedSent = false;
+      hasTabCloseSent = false;
 
       const tk = userData.kelas.substring(0, 1);
       const btn = document.getElementById('btnMulai');
@@ -724,10 +686,10 @@
       });
 
       if (statusCheck && statusCheck.alreadySubmitted) {
-        setExamFinishedLock(statusCheck.status || "Keluar Sistem (Terkunci)", mapel);
+        setTabClosedLock(statusCheck.status || "Tab Ditutup (Terkunci)", mapel);
         alert(
-          `Akses Ditolak: Anda sudah tercatat keluar sistem/selesai pada mata pelajaran ${mapel} (${statusCheck.status || "Terkunci"}).\n` +
-          `Untuk masuk ulang pada mapel ${mapel}, hubungi guru agar status mapel tersebut direset.`
+          `Akses Ditolak: Anda sudah tercatat menutup tab/selesai pada mata pelajaran ${mapel} (${statusCheck.status || "Terkunci"}).\n` +
+          `Untuk masuk ulang pada mapel ${mapel}, hubungi guru agar status ujian mapel tersebut direset.`
         );
         btn.innerText = prevBtnText;
         btn.disabled = false;
@@ -735,11 +697,11 @@
       }
 
       if (!statusCheck || statusCheck.success === false) {
-        const localLock = getExamFinishedLock(mapel);
+        const localLock = getTabClosedLock(mapel);
         if (localLock && localLock.locked) {
           alert(
-            `Akses Ditolak: Mata pelajaran ${mapel} sudah tercatat terkunci (${localLock.status}).\n` +
-            `Untuk masuk ulang pada mapel ${mapel}, hubungi guru agar status mapel tersebut direset.`
+            `Akses Ditolak: Mata pelajaran ${mapel} sudah terkunci setelah tab ditutup (${localLock.status}).\n` +
+            `Untuk masuk ulang pada mapel ${mapel}, hubungi guru agar status ujian mapel tersebut direset.`
           );
           btn.innerText = prevBtnText;
           btn.disabled = false;
@@ -747,7 +709,7 @@
         }
       }
 
-      clearExamFinishedLock(mapel);
+      clearTabClosedLock(mapel);
 
       btn.innerText = "MEMUAT SOAL...";
       kioskMode();
@@ -758,21 +720,7 @@
         btn.disabled = false;
         return;
       }
-
       examConfig = config;
-      const savedDraft = loadExamDraft(mapel);
-      if (savedDraft && typeof savedDraft.timeLeft === 'number' && savedDraft.timeLeft > 0) {
-        answers = savedDraft.answers || {};
-        timeLeft = savedDraft.timeLeft;
-        cheatCount = savedDraft.cheatCount || 0;
-        cheatLog = Array.isArray(savedDraft.cheatLog) ? savedDraft.cheatLog : [];
-      } else {
-        answers = {};
-        timeLeft = (config.durasi || 60) * 60;
-        cheatCount = 0;
-        cheatLog = [];
-      }
-
       const resQuestions = await callGAS('fetchQuestions', { url: config.soalUrl });
       if (!resQuestions || (!resQuestions.pg.length && !resQuestions.esai.length)) {
         alert("Gagal membaca file Google Doc! Pastikan tautan di Sheet Guru benar dan izin akses sudah 'Anyone with the link can view'.");
@@ -780,9 +728,12 @@
         btn.disabled = false;
         return;
       }
-
       questionsPG = prepareShuffledPG(resQuestions.pg || []);
       questionsESAI = shuffleArray(resQuestions.esai || []);
+      answers = {};
+      cheatCount = 0;
+      cheatLog = [];
+      timeLeft = (config.durasi || 60) * 60;
       if (!timerInterval) startTimer();
       startFocusGuard();
       if (questionsPG.length > 0) {
@@ -863,7 +814,6 @@
       const qId = (q && q.id !== undefined) ? q.id : currentIdx;
       answers[currentMode + "_" + qId] = v;
       updateNavUI();
-      saveExamDraft();
     }
 
     function handleStepTransition() {
@@ -896,9 +846,6 @@
       timerInterval = setInterval(() => {
         let m = Math.floor(timeLeft / 60), s = timeLeft % 60;
         document.getElementById('timer').innerText = `${m}:${s < 10 ? '0' + s : s}`;
-        if (timeLeft % 5 === 0) {
-          saveExamDraft();
-        }
         if (timeLeft <= 0) {
           clearInterval(timerInterval);
           finalSubmit("Waktu Habis");
@@ -909,7 +856,7 @@
 
     async function finalSubmit(statusOverride = "Selesai Normal") {
       isSubmitting = true;
-      setExamFinishedLock(statusOverride, selectedMapel);
+      setTabClosedLock(statusOverride, selectedMapel);
       clearInterval(timerInterval);
       if (focusGuardInterval) clearInterval(focusGuardInterval);
       timeLeft = 0;
@@ -926,11 +873,9 @@
         mapel: selectedMapel
       });
       if (res && res.success) {
-        clearExamDraft(selectedMapel);
         alert("Jawaban Berhasil Terkirim!");
         location.reload();
       } else if (res && res.alreadySubmitted) {
-        clearExamDraft(selectedMapel);
         alert(res.msg || "Jawaban Anda sudah tercatat sebelumnya dan tidak dapat dikirim ulang.");
         location.reload();
       } else {

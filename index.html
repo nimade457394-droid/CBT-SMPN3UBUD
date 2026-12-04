@@ -99,7 +99,7 @@
           <p class="font-black uppercase"><i class="fas fa-exclamation-triangle mr-1"></i> Perhatian Sebelum Mulai:</p>
           <p>• Aktifkan mode <b>Jangan Ganggu (Do Not Disturb)</b> di HP Anda.</p>
           <p>• Keluar layar / notifikasi saat sistem terbuka dihitung <b>Pelanggaran</b> (Maksimal 3x).</p>
-          <p>• Jika keluar sistem lalu mencoba login ulang, akses diblokir kecuali sudah direset guru.</p>
+          <p>• Jika keluar sistem lalu mencoba masuk ulang pada <b>mapel yang sama</b>, akses diblokir kecuali sudah direset guru.</p>
         </div>
         <select id="mapel" class="w-full border-2 p-4 rounded-2xl mt-2 text-lg font-bold text-gray-700 bg-gray-50">
           <option>Matematika</option><option>Bahasa Indonesia</option><option>PPKN</option><option>Seni/Prakarya</option>
@@ -342,7 +342,7 @@
       } catch (e) {}
     }
 
-    // Dicatat saat siswa menutup/keluar dari halaman ujian agar login ulang diblokir tanpa reset guru,
+    // Dicatat saat siswa menutup/keluar dari halaman ujian agar masuk ulang pada mapel yang sama diblokir tanpa reset guru,
     // sedangkan draf jawaban tetap disimpan di localStorage agar bisa dilanjutkan jika diizinkan.
     function reportExitWhenLeavingPage(reasonText) {
       if (timeLeft <= 0 || isSubmitting || hasExitedSent || !userData.kelas || !userData.row || !selectedMapel) return;
@@ -544,17 +544,6 @@
         userData = { ...res, kelas: kls, username: user };
         hasExitedSent = false;
         isSubmitting = false;
-
-        if (role === 'siswa' && res.lockedStatus) {
-          setExamFinishedLock(res.lockedStatus, res.lockedMapel || "");
-          alert(
-            `Login Ditolak: Akun Anda memiliki status ujian "${res.lockedStatus}"` +
-            `${res.lockedMapel ? " (" + res.lockedMapel + ")" : ""}.\n` +
-            `Anda tidak dapat login ulang untuk mengerjakan ujian tanpa reset dari guru.`
-          );
-          return;
-        }
-
         document.getElementById('loginPage').classList.add('hidden');
         if (role === 'siswa') {
           document.getElementById('subjectPage').classList.remove('hidden');
@@ -732,10 +721,10 @@
         setExamFinishedLock(statusCheck.status || "Selesai", mapel);
         alert(
           `Akses Ditolak: Ujian ${mapel} sudah tercatat terkunci/selesai di sistem (${statusCheck.status || "Selesai"}).\n` +
-          `Anda tidak dapat mengerjakan ulang tanpa reset dari guru.`
+          `Anda tidak dapat mengerjakan ulang mata pelajaran ${mapel} tanpa reset dari guru.`
         );
-        btn.innerText = "TERKUNCI (HUBUNGI GURU)";
-        btn.disabled = true;
+        btn.innerText = prevBtnText;
+        btn.disabled = false;
         return;
       }
 
@@ -746,10 +735,10 @@
         if (localLock && localLock.locked) {
           alert(
             `Akses Ditolak: Ujian ${mapel} sudah tercatat terkunci (${localLock.status}).\n` +
-            `Pengerjaan ulang tidak diizinkan tanpa reset guru.`
+            `Pengerjaan ulang mata pelajaran ${mapel} tidak diizinkan tanpa reset guru.`
           );
-          btn.innerText = "TERKUNCI (HUBUNGI GURU)";
-          btn.disabled = true;
+          btn.innerText = prevBtnText;
+          btn.disabled = false;
           return;
         }
       }

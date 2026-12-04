@@ -36,7 +36,7 @@
     }
   </style>
 </head>
-<body oncontextmenu="return false;" ondragstart="return false;" oncopy="return false;" oncut="return false;">
+<body oncontextmenu="return false;" ondragstart="return false;" oncopy="return false;" oncut="return false;" onpaste="return false;">
   <div id="watermarkOverlay" class="hidden"></div>
 
   <div id="securityOverlay">
@@ -98,8 +98,8 @@
         <div class="bg-amber-50 border border-amber-200 text-amber-800 text-xs text-left p-4 rounded-2xl mb-6 space-y-1">
           <p class="font-black uppercase"><i class="fas fa-exclamation-triangle mr-1"></i> Perhatian Sebelum Mulai:</p>
           <p>• Aktifkan mode <b>Jangan Ganggu (Do Not Disturb)</b> di HP Anda.</p>
-          <p>• Keluar layar / notifikasi saat sistem terbuka dihitung <b>Pelanggaran</b> (Maksimal 3x).</p>
-          <p>• Jika benar-benar keluar sistem lalu login ulang pada <b>mapel yang sama</b>, akses diblokir kecuali sudah direset guru.</p>
+          <p>• Dilarang berpindah layar/aplikasi, membuka AI, atau menyalin soal (Maksimal 3x pelanggaran).</p>
+          <p>• Jika keluar sistem lalu login ulang pada <b>mapel yang sama</b>, akses diblokir kecuali sudah direset guru.</p>
         </div>
         <select id="mapel" class="w-full border-2 p-4 rounded-2xl mt-2 text-lg font-bold text-gray-700 bg-gray-50">
           <option>Matematika</option><option>Bahasa Indonesia</option><option>PPKN</option><option>Seni/Prakarya</option>
@@ -342,8 +342,6 @@
       } catch (e) {}
     }
 
-    // Dicatat saat siswa benar-benar keluar dari halaman ujian (tutup/keluar sistem) agar login ulang pada mapel yang sama diblokir tanpa reset guru,
-    // sedangkan draf jawaban tetap disimpan di localStorage agar bisa dilanjutkan jika diizinkan.
     function reportExitWhenLeavingPage(reasonText) {
       if (timeLeft <= 0 || isSubmitting || hasExitedSent || !userData.kelas || !userData.row || !selectedMapel) return;
       hasExitedSent = true;
@@ -446,7 +444,7 @@
 
     function dismissSecurityOverlay() {
       if (!document.hasFocus()) {
-        alert("Tutup panel notifikasi / kotak balas pesan terlebih dahulu sebelum melanjutkan!");
+        alert("Tutup panel notifikasi / kotak balas pesan / aplikasi AI terlebih dahulu sebelum melanjutkan!");
         window.focus();
         return;
       }
@@ -465,7 +463,7 @@
       focusGuardInterval = setInterval(() => {
         if (timeLeft > 0 && !isSubmitting && !isWarningActive) {
           if (!document.hasFocus() || document.hidden) {
-            triggerViolation("Menarik Panel Notifikasi / Balas Pesan WA / Kehilangan Fokus", "Terdeteksi membuka panel notifikasi, membalas pesan (WA/Chat), atau keluar dari fokus layar ujian!");
+            triggerViolation("Menarik Panel Notifikasi / Balas Pesan / Buka AI / Kehilangan Fokus", "Terdeteksi membuka panel notifikasi, aplikasi lain/AI, atau keluar dari fokus layar ujian!");
           }
         }
       }, 600);
@@ -482,23 +480,23 @@
       const isMacScreenshot = e.metaKey && e.shiftKey && ['3', '4', '5'].includes(e.key);
       const isWinSnipping = (e.metaKey || e.key === 'Meta') && e.shiftKey && e.key.toLowerCase() === 's';
       const isDevTools = (e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].includes(e.key.toUpperCase())) || e.key === 'F12';
-      const isPrintOrSave = e.ctrlKey && ['p', 's', 'u'].includes(e.key.toLowerCase());
-      if (e.key === 'PrintScreen' || isMacScreenshot || isWinSnipping || isDevTools || isPrintOrSave) {
+      const isPrintOrSaveOrCopyOrPaste = (e.ctrlKey || e.metaKey) && ['p', 's', 'u', 'c', 'x', 'v', 'a'].includes(e.key.toLowerCase());
+      if (e.key === 'PrintScreen' || isMacScreenshot || isWinSnipping || isDevTools || isPrintOrSaveOrCopyOrPaste) {
         e.preventDefault();
         if (navigator.clipboard) { navigator.clipboard.writeText('AKSES DIBLOKIR').catch(() => {}); }
-        triggerViolation("Pintasan Screenshot/Inspect Terdeteksi", "Kombinasi tombol tidak diizinkan selama ujian berlangsung!");
+        triggerViolation("Pintasan Copy/Paste/AI/Screenshot/Inspect Terdeteksi", "Kombinasi tombol / penyalinan teks tidak diizinkan selama ujian berlangsung!");
       }
     });
 
     window.addEventListener('blur', () => {
       if (timeLeft > 0) {
-        triggerViolation("Menarik Notifikasi / Quick Reply WA / Overlay Sistem", "Dilarang menarik panel notifikasi atas, membalas pesan WA, atau membuka jendela melayang!");
+        triggerViolation("Menarik Notifikasi / Quick Reply / Buka AI / Overlay Sistem", "Dilarang menarik panel notifikasi, membuka aplikasi/AI lain, atau membuka jendela melayang!");
       }
     });
 
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && timeLeft > 0 && !isSubmitting) {
-        triggerViolation("Pindah Tab / Minimize Browser / Buka Aplikasi Lain", "Dilarang berpindah tab, membuka WhatsApp, atau menutup layar ujian!");
+        triggerViolation("Pindah Tab / Minimize Browser / Buka Aplikasi AI", "Dilarang berpindah tab, membuka aplikasi/AI lain, atau menutup layar ujian!");
       }
     });
 
@@ -726,7 +724,7 @@
       if (statusCheck && statusCheck.alreadySubmitted) {
         setExamFinishedLock(statusCheck.status || "Keluar Sistem (Terkunci)", mapel);
         alert(
-          `Akses Ditolak: Anda sudah tercatat keluar sistem/selesai pada mata pelajaran ${mapel} (${statusCheck.status || "Terkunci"}).\n` +
+          `Akses Ditolak: Anda sudah tercatat memiliki sesi/status pada mata pelajaran ${mapel} (${statusCheck.status || "Terkunci"}).\n` +
           `Untuk masuk ulang pada mapel ${mapel}, hubungi guru agar status mapel tersebut direset.`
         );
         btn.innerText = prevBtnText;
@@ -747,7 +745,25 @@
         }
       }
 
-      clearExamFinishedLock(mapel);
+      btn.innerText = "MENCATAT SESI...";
+      const startRes = await callGAS('markExamStarted', {
+        kelas: userData.kelas,
+        row: userData.row,
+        mapel: mapel
+      });
+
+      if (startRes && startRes.alreadyLocked) {
+        setExamFinishedLock(startRes.status || "Terkunci", mapel);
+        alert(
+          `Akses Ditolak: Mata pelajaran ${mapel} sudah terkunci di sistem (${startRes.status || "Terkunci"}).\n` +
+          `Hubungi guru untuk mereset status mapel ${mapel}.`
+        );
+        btn.innerText = prevBtnText;
+        btn.disabled = false;
+        return;
+      }
+
+      setExamFinishedLock("Sedang Ujian (Terkunci)", mapel);
 
       btn.innerText = "MEMUAT SOAL...";
       kioskMode();

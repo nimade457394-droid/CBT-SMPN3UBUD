@@ -8,101 +8,50 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
   <script>
     window.MathJax = {
-      tex: {
-        inlineMath: [['$', '$'], ['\\(', '\\)']],
-        displayMath: [['$$', '$$'], ['\\[', '\\]']],
-        processEscapes: true
-      },
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], processEscapes: true },
       options: { enableMenu: false }
     };
   </script>
   <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
   <style>
-    html, body {
-      background-color: #f8fafc;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-      overscroll-behavior-y: contain;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    }
+    html, body { background-color: #f8fafc; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior-y: contain; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
     .header-blue { background-color: #1e3a8a; }
-    .question-nav {
-      cursor: pointer;
-      border: 2px solid #e2e8f0;
-      min-width: 45px;
-      height: 45px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 10px;
-      font-weight: 800;
-      transition: 0.3s;
-      background: white;
-    }
-    .question-nav.active {
-      background-color: #1e3a8a;
-      color: white;
-      border-color: #1e3a8a;
-      transform: scale(1.1);
-    }
-    .question-nav.done {
-      background-color: #10b981;
-      color: white;
-      border-color: #10b981;
-    }
+    .question-nav { cursor: pointer; border: 2px solid #e2e8f0; min-width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-weight: 800; transition: 0.3s; background: white; }
+    .question-nav.active { background-color: #1e3a8a; color: white; border-color: #1e3a8a; transform: scale(1.1); }
+    .question-nav.done { background-color: #10b981; color: white; border-color: #10b981; }
     .hidden { display: none; }
     .fade-in { animation: fadeIn 0.5s ease-in; }
-    @keyframes fadeIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-    .mjx-container {
-      overflow-x: auto;
-      overflow-y: hidden;
-      max-width: 100%;
-    }
-    #securityOverlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(15, 23, 42, 0.98);
-      z-index: 9999;
-      color: white;
-      text-align: center;
-      padding: 15% 20px 0 20px;
-      backdrop-filter: blur(18px);
-    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .mjx-container { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+    #securityOverlay { display: none; position: fixed; inset: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.98); z-index: 9999; color: white; text-align: center; padding: 15% 20px 0 20px; backdrop-filter: blur(18px); }
     /* Watermark anti-screenshot */
-    #watermarkOverlay {
-      pointer-events: none;
-      position: fixed;
-      inset: 0;
-      z-index: 40;
-      overflow: hidden;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-around;
-      align-content: space-around;
-      opacity: 0.08;
-    }
-    .watermark-item {
-      transform: rotate(-25deg);
-      font-size: 1.1rem;
-      font-weight: 900;
-      color: #1e3a8a;
-      padding: 2rem;
-      white-space: nowrap;
-    }
+    #watermarkOverlay { pointer-events: none; position: fixed; inset: 0; z-index: 40; overflow: hidden; display: flex; flex-wrap: wrap; justify-content: space-around; align-content: space-around; opacity: 0.08; }
+    .watermark-item { transform: rotate(-25deg); font-size: 1.1rem; font-weight: 900; color: #1e3a8a; padding: 2rem; white-space: nowrap; }
+
     @media print {
-      body { display: none !important; }
+      body:not(.printing-teacher-preview) {
+        display: none !important;
+      }
+      body.printing-teacher-preview > *:not(#app) {
+        display: none !important;
+      }
+      body.printing-teacher-preview #app > *:not(#teacherDashboard) {
+        display: none !important;
+      }
+      body.printing-teacher-preview #teacherDashboard > div > *:not(#teacherPreviewSection) {
+        display: none !important;
+      }
+      body.printing-teacher-preview .no-print {
+        display: none !important;
+      }
+      body.printing-teacher-preview #teacherPreviewContainer {
+        max-height: none !important;
+        overflow: visible !important;
+      }
     }
   </style>
 </head>
 <body oncontextmenu="return false;" ondragstart="return false;" oncopy="return false;" oncut="return false;">
-
   <!-- OVERLAY WATERMARK IDENTITAS SISWA -->
   <div id="watermarkOverlay" class="hidden"></div>
 
@@ -118,7 +67,7 @@
     </button>
   </div>
 
-  <div class="header-blue p-4 text-white flex items-center shadow-xl sticky top-0 z-50">
+  <div class="header-blue p-4 text-white flex items-center shadow-xl sticky top-0 z-50 no-print">
     <img src="https://i.ibb.co.com/SY0R8c8/images.jpg" class="h-6 mr-2 bg-white p-1 rounded shadow-sm">
     <div>
       <h1 class="text-xl font-black uppercase leading-none">CBT SMPN 3 UBUD</h1>
@@ -127,7 +76,6 @@
   </div>
 
   <div id="app" class="container mx-auto p-4 max-w-6xl relative z-10">
-    
     <!-- LOGIN PAGE -->
     <div id="loginPage" class="max-w-md mx-auto bg-white p-10 rounded-3xl shadow-2xl mt-10 border border-gray-100 fade-in">
       <div class="text-center mb-8">
@@ -164,13 +112,11 @@
       <div class="bg-white p-12 rounded-3xl shadow-2xl max-w-lg mx-auto border border-gray-50">
         <h2 id="welcomeUser" class="text-2xl font-black mb-2 text-gray-800"></h2>
         <p class="text-gray-500 mb-6">Siap memulai ujian hari ini?</p>
-        
         <div class="bg-amber-50 border border-amber-200 text-amber-800 text-xs text-left p-4 rounded-2xl mb-6 space-y-1">
           <p class="font-black uppercase"><i class="fas fa-exclamation-triangle mr-1"></i> Perhatian Sebelum Mulai:</p>
           <p>• Aktifkan mode <b>Jangan Ganggu (Do Not Disturb)</b> di HP Anda.</p>
           <p>• Menarik layar atas (notifikasi), membalas pesan WA, atau keluar layar akan otomatis dihitung sebagai <b>Pelanggaran</b> (Maksimal 3x).</p>
         </div>
-
         <select id="mapel" class="w-full border-2 p-4 rounded-2xl mt-2 text-lg font-bold text-gray-700 bg-gray-50">
           <option>Matematika</option><option>Bahasa Indonesia</option><option>PPKN</option><option>Seni/Prakarya</option>
           <option>PJOK</option><option>Bahasa Bali</option><option>Informatika</option><option>Bahasa Inggris</option>
@@ -190,16 +136,13 @@
           </div>
           <div class="bg-red-50 text-red-600 px-6 py-2 rounded-2xl border-2 border-red-100 shadow-sm font-black text-xl" id="timer">00:00</div>
         </div>
-        
         <div id="soalContainer"></div>
-        
         <div class="flex justify-between mt-12 pt-8 border-t-2 border-gray-50">
           <button id="prevBtn" onclick="changeSoal(-1)" class="bg-gray-100 text-gray-600 px-6 md:px-10 py-4 rounded-2xl font-black hover:bg-gray-200">SEBELUMNYA</button>
           <button id="nextBtn" onclick="changeSoal(1)" class="bg-blue-700 text-white px-6 md:px-10 py-4 rounded-2xl font-black hover:bg-blue-800">BERIKUTNYA</button>
           <button id="finishBtn" onclick="handleStepTransition()" class="hidden bg-emerald-600 text-white px-6 md:px-10 py-4 rounded-2xl font-black hover:bg-emerald-700">KUMPULKAN JAWABAN</button>
         </div>
       </div>
-
       <div class="col-span-12 lg:col-span-3 bg-white p-6 rounded-3xl shadow-2xl border border-gray-100 h-fit sticky top-24">
         <h3 class="font-black mb-4 text-center text-gray-400 uppercase tracking-widest text-xs">Navigasi Soal</h3>
         <div class="flex gap-2 mb-6">
@@ -213,10 +156,10 @@
     <!-- TEACHER DASHBOARD -->
     <div id="teacherDashboard" class="hidden mt-6 fade-in">
       <div class="bg-white p-8 rounded-3xl shadow-2xl border-t-[12px] border-emerald-600">
-        <h2 class="text-3xl font-black text-gray-800 mb-6">Review Hasil Ujian</h2>
+        <h2 class="text-3xl font-black text-gray-800 mb-6 no-print">Review Hasil Ujian</h2>
 
         <!-- PANEL REFRESH CACHE SOAL -->
-        <div class="bg-blue-50 border border-blue-200 p-4 rounded-2xl mb-8 flex flex-wrap gap-3 items-center justify-between">
+        <div class="bg-blue-50 border border-blue-200 p-4 rounded-2xl mb-8 flex flex-wrap gap-3 items-center justify-between no-print">
           <div class="flex items-center gap-2 text-blue-900 text-sm font-bold">
             <i class="fas fa-sync-alt text-blue-700"></i>
             <span>Revisi Soal / Kunci di Google Docs?</span>
@@ -238,13 +181,56 @@
           </div>
         </div>
 
-        <select id="selKls" onchange="loadRekap(this.value)" class="border-2 p-3 rounded-xl w-64 bg-white font-bold mb-6">
+        <!-- PANEL PRATINJAU SOAL UNTUK GURU -->
+        <div id="teacherPreviewSection" class="bg-emerald-50 border border-emerald-200 p-5 rounded-2xl mb-8">
+          <div class="flex flex-wrap gap-3 items-center justify-between mb-4 no-print">
+            <div>
+              <h3 class="text-lg font-black text-emerald-950 flex items-center gap-2">
+                <i class="fas fa-eye text-emerald-700"></i>
+                Pratinjau Soal Ujian (Mode Guru)
+              </h3>
+              <p id="teacherAccessInfo" class="text-xs text-emerald-800 mt-0.5">
+                Periksa tampilan soal, gambar, opsi, dan kunci jawaban langsung di dashboard guru tanpa login akun siswa.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2 items-center">
+              <select id="previewTingkat" class="border border-emerald-300 p-2.5 rounded-xl bg-white text-sm font-bold text-gray-700">
+                <option value="7">Kelas 7</option>
+                <option value="8">Kelas 8</option>
+                <option value="9">Kelas 9</option>
+              </select>
+              <select id="previewMapel" class="border border-emerald-300 p-2.5 rounded-xl bg-white text-sm font-bold text-gray-700">
+                <option>Matematika</option><option>Bahasa Indonesia</option><option>PPKN</option><option>Seni/Prakarya</option>
+                <option>PJOK</option><option>Bahasa Bali</option><option>Informatika</option><option>Bahasa Inggris</option>
+                <option>IPA</option><option>IPS</option><option>Agama Hindu</option><option>Agama Islam</option><option>Agama Protestan</option><option>Agama Katolik</option>
+              </select>
+              <button id="btnLoadPreview" onclick="loadTeacherPreview(false)" class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2.5 rounded-xl text-sm font-black transition shadow">
+                TAMPILKAN SOAL
+              </button>
+              <button id="btnShufflePreview" onclick="loadTeacherPreview(true)" class="bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 px-4 py-2.5 rounded-xl text-sm font-bold transition">
+                <i class="fas fa-random mr-1"></i> SIMULASI ACAK
+              </button>
+              <button id="btnPrintPreview" onclick="printTeacherPreview()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 rounded-xl text-sm font-bold transition">
+                <i class="fas fa-print mr-1"></i> CETAK
+              </button>
+            </div>
+          </div>
+
+          <div id="teacherPreviewMeta" class="hidden text-xs font-bold text-emerald-900 mb-3 flex flex-wrap gap-3"></div>
+          <div id="teacherPreviewContainer" class="space-y-4 max-h-[650px] overflow-y-auto pr-1">
+            <p class="text-sm text-emerald-800/70 font-medium text-center py-6 bg-white/70 rounded-xl border border-dashed border-emerald-300">
+              Pilih tingkat dan mata pelajaran, lalu klik <b>TAMPILKAN SOAL</b> untuk mengecek naskah soal dan kunci jawaban.
+            </p>
+          </div>
+        </div>
+
+        <select id="selKls" onchange="loadRekap(this.value)" class="border-2 p-3 rounded-xl w-64 bg-white font-bold mb-6 no-print">
           <option value="">-- Pilih Kelas --</option>
           <option>7A</option><option>7B</option><option>7C</option><option>7D</option><option>7E</option><option>7F</option>
           <option>8A</option><option>8B</option><option>8C</option><option>8D</option><option>8E</option><option>8F</option><option>8G</option>
           <option>9A</option><option>9B</option><option>9C</option><option>9D</option><option>9E</option><option>9F</option><option>9G</option><option>9H</option>
         </select>
-        <div class="grid grid-cols-12 gap-8">
+        <div class="grid grid-cols-12 gap-8 no-print">
           <div id="absensiDiv" class="col-span-12 md:col-span-4 space-y-3 max-h-[600px] overflow-y-auto pr-2"></div>
           <div id="detailDiv" class="col-span-12 md:col-span-8 bg-gray-50 rounded-3xl p-8 md:p-10 border border-gray-200">
             <p class="text-gray-400 font-bold text-center py-10">Pilih nama siswa di sebelah kiri untuk melihat detail hasil ujian.</p>
@@ -252,7 +238,6 @@
         </div>
       </div>
     </div>
-
   </div>
 
   <script>
@@ -260,14 +245,11 @@
     function isStrictGoogleChrome() {
       const ua = navigator.userAgent || "";
       const vendor = navigator.vendor || "";
-
       const hasChromeToken = /Chrome\//.test(ua) || /CriOS\//.test(ua);
       const isGoogleVendor = /Google Inc/.test(vendor) || /CriOS\//.test(ua);
       const isOtherBrowser = /Edg\/|Edge\/|OPR\/|Opera|UCBrowser|UCWEB|SamsungBrowser|Firefox|FxiOS|Brave|YaBrowser|Vivaldi|DuckDuckGo|MiuiBrowser|VivoBrowser|OppoBrowser|HeyTapBrowser|QQBrowser|Baidu|Maxthon|Sogou|360SE|360EE|Puffin/i.test(ua);
-
       const isIOSChrome = /CriOS\//.test(ua);
       const hasWindowChrome = isIOSChrome || (typeof window.chrome !== "undefined");
-
       return hasChromeToken && isGoogleVendor && !isOtherBrowser && hasWindowChrome;
     }
 
@@ -294,12 +276,10 @@
 
   <script>
     const GAS_URL = "https://script.google.com/macros/s/AKfycbx97YfjwAIVsKGNFcmvwf8M7RjVSk3gwVW-ta7J4JgBAF6LyakZcQbqlDc50zMGKzyf/exec";
-    
     let userData = {}, questions = [], questionsPG = [], questionsESAI = [];
     let currentIdx = 0, answers = {}, timeLeft = 0, timerInterval;
     let currentMode = 'PG', examConfig = {}, localRekap = [];
     let selectedMapel = "";
-    
     let cheatCount = 0;
     let cheatLog = [];
     let isWarningActive = false;
@@ -308,14 +288,9 @@
 
     async function callGAS(action, data = {}) {
       try {
-        const res = await fetch(GAS_URL, {
-          method: "POST", 
-          body: JSON.stringify({ action, ...data }) 
-        });
+        const res = await fetch(GAS_URL, { method: "POST", body: JSON.stringify({ action, ...data }) });
         return await res.json();
-      } catch (e) {
-        console.error("GAS Error:", e);
-      }
+      } catch (e) { console.error("GAS Error:", e); }
     }
 
     function shuffleArray(array) {
@@ -347,7 +322,6 @@
             opts = shuffleArray(opts);
           }
         }
-
         return { ...q, shuffledOpts: opts };
       });
     }
@@ -359,7 +333,6 @@
     }
 
     // --- FITUR KEAMANAN ANTI-NOTIFIKASI / BALAS WA / SCREENSHOT ---
-
     function generateWatermark(nama, kelas) {
       const container = document.getElementById('watermarkOverlay');
       container.innerHTML = '';
@@ -380,7 +353,6 @@
       const t = new Date().toLocaleTimeString();
       cheatLog.push(`[${t}] ${reason}`);
 
-      // Lepaskan fokus dari input apapun (termasuk mencegah ketikan tembus)
       if (document.activeElement) {
         document.activeElement.blur();
       }
@@ -400,26 +372,21 @@
     }
 
     function dismissSecurityOverlay() {
-      // Pastikan panel notifikasi / balasan WA benar-benar sudah ditutup dan fokus kembali ke Chrome
       if (!document.hasFocus()) {
         alert("Tutup panel notifikasi / kotak balas pesan terlebih dahulu sebelum melanjutkan!");
         window.focus();
         return;
       }
-
-      // Cek split-screen pada desktop/tablet landscape
       const isDesktop = !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       if (isDesktop && window.innerWidth < screen.width * 0.8) {
         alert("Kembalikan ukuran layar browser menjadi penuh (Full Screen) terlebih dahulu!");
         return;
       }
-
       document.getElementById('securityOverlay').style.display = 'none';
       isWarningActive = false;
       kioskMode();
     }
 
-    // Heartbeat Pengawas Fokus: Mendeteksi jika siswa menarik panel atas HP atau mengetik balas WA di notifikasi
     function startFocusGuard() {
       if (focusGuardInterval) clearInterval(focusGuardInterval);
       focusGuardInterval = setInterval(() => {
@@ -434,16 +401,12 @@
       }, 600);
     }
 
-    // 1. Deteksi Tombol Screenshot & Pintasan Keyboard
     window.addEventListener('keyup', (e) => {
       if (e.key === 'PrintScreen' || e.keyCode === 44) {
         if (navigator.clipboard) {
           navigator.clipboard.writeText('SCREENSHOT DIBLOKIR OLEH SISTEM CBT').catch(() => {});
         }
-        triggerViolation(
-          "Percobaan Screenshot (PrintScreen)",
-          "Dilarang keras mengambil tangkapan layar (Screenshot)!"
-        );
+        triggerViolation("Percobaan Screenshot (PrintScreen)", "Dilarang keras mengambil tangkapan layar (Screenshot)!");
       }
     });
 
@@ -458,40 +421,26 @@
         if (navigator.clipboard) {
           navigator.clipboard.writeText('AKSES DIBLOKIR').catch(() => {});
         }
-        triggerViolation(
-          "Pintasan Screenshot/Inspect Terdeteksi",
-          "Kombinasi tombol tidak diizinkan selama ujian berlangsung!"
-        );
+        triggerViolation("Pintasan Screenshot/Inspect Terdeteksi", "Kombinasi tombol tidak diizinkan selama ujian berlangsung!");
       }
     });
 
-    // 2. Deteksi Kehilangan Fokus (Notifikasi ditarik / Quick Reply WA / Pop-up Chat)
     window.addEventListener('blur', () => {
       if (timeLeft > 0) {
-        triggerViolation(
-          "Menarik Notifikasi / Quick Reply WA / Overlay Sistem",
-          "Dilarang menarik panel notifikasi atas, membalas pesan WA, atau membuka jendela melayang!"
-        );
+        triggerViolation("Menarik Notifikasi / Quick Reply WA / Overlay Sistem", "Dilarang menarik panel notifikasi atas, membalas pesan WA, atau membuka jendela melayang!");
       }
     });
 
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && timeLeft > 0) {
-        triggerViolation(
-          "Pindah Tab / Minimize Browser / Buka Aplikasi Lain",
-          "Dilarang berpindah tab, membuka WhatsApp, atau menutup layar ujian!"
-        );
+        triggerViolation("Pindah Tab / Minimize Browser / Buka Aplikasi Lain", "Dilarang berpindah tab, membuka WhatsApp, atau menutup layar ujian!");
       }
     });
 
-    // 3. Deteksi Keluar Full Screen
     function handleFullscreenChange() {
       const isFullscreen = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement;
       if (!isFullscreen && timeLeft > 0) {
-        triggerViolation(
-          "Keluar Mode Layar Penuh (Full Screen / Tombol Esc)",
-          "Dilarang keluar dari mode layar penuh (Full Screen) selama ujian berlangsung!"
-        );
+        triggerViolation("Keluar Mode Layar Penuh (Full Screen / Tombol Esc)", "Dilarang keluar dari mode layar penuh (Full Screen) selama ujian berlangsung!");
       }
     }
     document.addEventListener('fullscreenchange', handleFullscreenChange);
@@ -499,7 +448,6 @@
     document.addEventListener('mozfullscreenchange', handleFullscreenChange);
     document.addEventListener('MSFullscreenChange', handleFullscreenChange);
 
-   // 4. Deteksi Split Screen / Resize Layar (Blokir layar saja, skor pelanggaran dihitung saat fokus berpindah)
     window.addEventListener('resize', () => {
       if (timeLeft > 0) {
         if (window.innerWidth < screen.width * 0.8) {
@@ -514,14 +462,12 @@
     });
 
     // --- LOGIKA UTAMA APLIKASI ---
-
     async function handleLogin(role) {
       const kls = document.getElementById('kelas').value;
       const user = document.getElementById('username').value;
       const pass = document.getElementById('password').value;
-      
-      if(!kls || !user || !pass) return alert("Lengkapi data login!");
-      
+      if (!kls || !user || !pass) return alert("Lengkapi data login!");
+
       const res = await callGAS('loginUser', { kelas: kls, username: user, password: pass, role: role });
       if (res && res.success) {
         userData = { ...res, kelas: kls };
@@ -532,8 +478,161 @@
           generateWatermark(res.nama, kls);
         } else {
           document.getElementById('teacherDashboard').classList.remove('hidden');
+          applyTeacherAssignedScope(res);
         }
-      } else alert(res ? res.msg : "Koneksi Gagal");
+      } else {
+        alert(res ? res.msg : "Koneksi Gagal");
+      }
+    }
+
+    function applyTeacherAssignedScope(res) {
+      const tingkatSel = document.getElementById('previewTingkat');
+      const mapelSel = document.getElementById('previewMapel');
+      const infoEl = document.getElementById('teacherAccessInfo');
+
+      if (!tingkatSel || !mapelSel) return;
+
+      tingkatSel.disabled = false;
+      mapelSel.disabled = false;
+
+      if (res.assignedTingkat) {
+        const tkClean = String(res.assignedTingkat).replace(/[^0-9]/g, '');
+        if (['7', '8', '9'].includes(tkClean)) {
+          tingkatSel.value = tkClean;
+          tingkatSel.disabled = true;
+        }
+      }
+
+      if (res.assignedMapel) {
+        const matchOpt = Array.from(mapelSel.options).find(
+          opt => opt.value.toLowerCase() === String(res.assignedMapel).trim().toLowerCase()
+        );
+        if (matchOpt) {
+          mapelSel.value = matchOpt.value;
+          mapelSel.disabled = true;
+        }
+      }
+
+      if (infoEl && (tingkatSel.disabled || mapelSel.disabled)) {
+        infoEl.innerText = `Akun guru (${res.nama || 'Guru'}) terhubung ke: ${mapelSel.value} — Kelas ${tingkatSel.value}.`;
+      }
+    }
+
+    async function loadTeacherPreview(simulateShuffle = false) {
+      const tingkat = document.getElementById('previewTingkat').value;
+      const mapel = document.getElementById('previewMapel').value;
+      const btn = document.getElementById('btnLoadPreview');
+      const container = document.getElementById('teacherPreviewContainer');
+      const metaEl = document.getElementById('teacherPreviewMeta');
+
+      const prevBtnText = btn.innerText;
+      btn.innerText = "MEMUAT...";
+      btn.disabled = true;
+
+      container.innerHTML = `<p class="text-center py-8 text-emerald-800 font-bold">Mengambil data soal dari server...</p>`;
+
+      const res = await callGAS('previewQuestionsForTeacher', { mapel, tingkat });
+
+      btn.innerText = prevBtnText;
+      btn.disabled = false;
+
+      if (!res || !res.success) {
+        metaEl.classList.add('hidden');
+        container.innerHTML = `<div class="p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm font-bold">${res ? res.msg : 'Gagal terhubung ke server.'}</div>`;
+        return;
+      }
+
+      let pgItems = res.pg || [];
+      let esaiItems = res.esai || [];
+
+      if (simulateShuffle) {
+        pgItems = prepareShuffledPG(pgItems);
+        esaiItems = shuffleArray([...esaiItems]);
+      }
+
+      metaEl.classList.remove('hidden');
+      metaEl.innerHTML = `
+        <span class="bg-white px-3 py-1 rounded-lg border border-emerald-200">Mapel: ${mapel} (Kelas ${tingkat})</span>
+        <span class="bg-white px-3 py-1 rounded-lg border border-emerald-200">Durasi: ${res.durasi} Menit</span>
+        <span class="bg-white px-3 py-1 rounded-lg border border-emerald-200">PG: ${pgItems.length} Soal</span>
+        <span class="bg-white px-3 py-1 rounded-lg border border-emerald-200">Esai: ${esaiItems.length} Soal</span>
+        <span class="bg-amber-100 text-amber-900 px-3 py-1 rounded-lg border border-amber-300">
+          ${simulateShuffle ? 'Mode: Simulasi Acak Siswa' : 'Mode: Urutan Asli Dokumen'}
+        </span>
+      `;
+
+      let html = '';
+
+      if (pgItems.length > 0) {
+        html += `<h4 class="font-black text-emerald-950 uppercase text-xs tracking-wider pt-2">Pilihan Ganda (${pgItems.length})</h4>`;
+        pgItems.forEach((q, idx) => {
+          const optsList = q.shuffledOpts || q.options || [];
+          const displayLabels = ['A', 'B', 'C', 'D', 'E'];
+
+          let optsHtml = optsList.map((opt, oIdx) => {
+            const labelHuruf = displayLabels[oIdx] || String.fromCharCode(65 + oIdx);
+            const isKey = q.kunci && String(opt.orig).toUpperCase() === String(q.kunci).toUpperCase();
+            return `
+              <div class="p-3 rounded-xl border text-sm flex items-start justify-between gap-2 ${isKey ? 'bg-emerald-50 border-emerald-500 font-bold text-emerald-950' : 'bg-gray-50 border-gray-200 text-gray-700'}">
+                <div><span class="font-black mr-1">${labelHuruf}.</span> ${opt.text} <span class="text-[11px] text-gray-400">(Asli: ${opt.orig})</span></div>
+                ${isKey ? '<span class="shrink-0 text-[11px] bg-emerald-600 text-white px-2 py-0.5 rounded-md font-black">KUNCI</span>' : ''}
+              </div>
+            `;
+          }).join('');
+
+          const imgHtml = q.img ? `<img src="${q.img}" class="max-h-44 rounded-lg border my-3 object-contain pointer-events-none">` : '';
+
+          html += `
+            <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+              <div class="flex justify-between items-center mb-2">
+                <span class="text-xs font-black bg-blue-100 text-blue-800 px-2.5 py-1 rounded-lg">PG #${idx + 1}</span>
+                <span class="text-xs font-black ${q.kunci ? 'text-emerald-700' : 'text-red-600'}">
+                  ${q.kunci ? 'Kunci Jawaban: ' + q.kunci : 'Kunci Belum Terdeteksi'}
+                </span>
+              </div>
+              <div class="text-base font-bold text-gray-900 mb-3">${q.soal}</div>
+              ${imgHtml}
+              <div class="space-y-2 mt-3">${optsHtml}</div>
+            </div>
+          `;
+        });
+      }
+
+      if (esaiItems.length > 0) {
+        html += `<h4 class="font-black text-emerald-950 uppercase text-xs tracking-wider pt-4">Esai (${esaiItems.length})</h4>`;
+        esaiItems.forEach((q, idx) => {
+          const imgHtml = q.img ? `<img src="${q.img}" class="max-h-44 rounded-lg border my-3 object-contain pointer-events-none">` : '';
+          html += `
+            <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+              <span class="text-xs font-black bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-lg">ESAI #${idx + 1}</span>
+              <div class="text-base font-bold text-gray-900 mt-2">${q.soal}</div>
+              ${imgHtml}
+            </div>
+          `;
+        });
+      }
+
+      if (!html) {
+        html = `<p class="text-center py-6 text-gray-500 font-bold">Dokumen soal kosong atau format tag [SOAL] belum sesuai.</p>`;
+      }
+
+      container.innerHTML = html;
+
+      if (window.MathJax) {
+        MathJax.typesetPromise([container]).catch(err => console.log(err));
+      }
+    }
+
+    function printTeacherPreview() {
+      const container = document.getElementById('teacherPreviewContainer');
+      if (!container || !container.innerText.trim() || container.innerText.includes('Pilih tingkat dan mata pelajaran')) {
+        return alert("Tampilkan soal terlebih dahulu sebelum mencetak.");
+      }
+      document.body.classList.add('printing-teacher-preview');
+      window.print();
+      setTimeout(() => {
+        document.body.classList.remove('printing-teacher-preview');
+      }, 500);
     }
 
     async function resetCacheSoal() {
@@ -541,7 +640,6 @@
       const mapel = document.getElementById('refreshMapel').value;
       const btn = document.getElementById('btnRefreshCache');
       const originalText = btn.innerText;
-
       btn.innerText = "MEMPERBARUI...";
       btn.disabled = true;
 
@@ -559,9 +657,9 @@
       const btn = document.getElementById('btnMulai');
       btn.innerText = "MEMUAT SOAL...";
       btn.disabled = true;
-      
+
       kioskMode();
-      
+
       const config = await callGAS('getExamConfig', { mapel, tingkat: tk });
       if (!config || !config.soalUrl) {
         alert("Soal tidak ditemukan di Sheet Guru! Periksa kembali kesesuaian Nama Mapel dan Tingkat Kelas.");
@@ -569,31 +667,30 @@
         btn.disabled = false;
         return;
       }
-      
+
       timeLeft = (config.durasi || 60) * 60;
       examConfig = config;
-      
+
       const resQuestions = await callGAS('fetchQuestions', { url: config.soalUrl });
-      
       if (!resQuestions || (!resQuestions.pg.length && !resQuestions.esai.length)) {
         alert("Gagal membaca file Google Doc! Pastikan tautan di Sheet Guru benar dan izin akses sudah 'Anyone with the link can view'.");
         btn.innerText = "MULAI SEKARANG";
         btn.disabled = false;
         return;
       }
-      
+
       questionsPG = prepareShuffledPG(resQuestions.pg || []);
       questionsESAI = shuffleArray(resQuestions.esai || []);
-      
+
       if (!timerInterval) startTimer();
       startFocusGuard();
-      
+
       if (questionsPG.length > 0) {
         switchMode('PG');
       } else {
         switchMode('ESAI');
       }
-      
+
       document.getElementById('subjectPage').classList.add('hidden');
       document.getElementById('examPage').classList.remove('hidden');
     }
@@ -602,12 +699,12 @@
       currentMode = mode;
       questions = (mode === 'PG') ? questionsPG : questionsESAI;
       currentIdx = 0;
-      
+
       const tPG = document.getElementById('btnTabPG');
       const tESAI = document.getElementById('btnTabESAI');
       const label = document.getElementById('labelMode');
-      
-      if(mode === 'PG') {
+
+      if (mode === 'PG') {
         tPG.className = "flex-1 py-2 rounded-xl font-bold text-xs transition-all border-2 border-blue-700 bg-blue-700 text-white";
         tESAI.className = "flex-1 py-2 rounded-xl font-bold text-xs transition-all border-2 border-gray-200 text-gray-400";
         label.innerText = "PILIHAN GANDA";
@@ -618,7 +715,7 @@
         label.innerText = "ESAI";
         label.className = "bg-emerald-100 text-emerald-700 px-3 py-1 rounded-lg text-xs font-bold mr-2";
       }
-      
+
       renderNav();
       showSoal(0);
     }
@@ -629,44 +726,44 @@
         document.getElementById('soalContainer').innerHTML = "<p class='text-center py-10 text-gray-400'>Tidak ada soal di kategori ini.</p>";
         return;
       }
-      
+
       const q = questions[idx];
       const qId = (q.id !== undefined) ? q.id : idx;
       document.getElementById('infoNomor').innerText = "Nomor " + (idx + 1);
-      
+
       let h = q.img ? `<img src="${q.img}" class="max-w-full h-48 mx-auto mb-6 rounded shadow pointer-events-none">` : '';
       h += `<div class="text-xl md:text-2xl mb-8 font-bold">${q.soal}</div>`;
-      
+
       if (currentMode === 'PG') {
         const displayLabels = ['A', 'B', 'C', 'D', 'E'];
         const optsList = q.shuffledOpts || q.options || [];
-
         optsList.forEach((item, optIdx) => {
           const labelHuruf = displayLabels[optIdx] || String.fromCharCode(65 + optIdx);
           const ch = answers["PG_" + qId] === item.orig ? 'checked' : '';
-          h += `<label class="block p-4 border rounded-xl mb-3 cursor-pointer hover:bg-blue-50 transition">
-                  <input type="radio" name="opt" value="${item.orig}" ${ch} onclick="saveAns('${item.orig}')"> ${labelHuruf}. ${item.text}
-                </label>`;
+          h += `
+            <label class="block p-4 border rounded-xl mb-3 cursor-pointer hover:bg-blue-50 transition">
+              <input type="radio" name="opt" value="${item.orig}" ${ch} onclick="saveAns('${item.orig}')"> ${labelHuruf}. ${item.text}
+            </label>
+          `;
         });
       } else {
         const val = answers["ESAI_" + qId] || "";
         h += `<textarea oninput="saveAns(this.value)" class="w-full border-2 p-4 rounded-xl h-48 focus:ring-4 focus:ring-emerald-50" placeholder="Tulis jawaban esai Anda di sini...">${val}</textarea>`;
       }
-      
+
       document.getElementById('soalContainer').innerHTML = h;
-      
+
       if (window.MathJax) {
         MathJax.typesetPromise([document.getElementById('soalContainer')]).catch((err) => console.log(err));
       }
-      
+
       document.getElementById('prevBtn').classList.toggle('hidden', idx === 0);
       const isLast = idx === questions.length - 1;
       document.getElementById('nextBtn').classList.toggle('hidden', isLast);
-      
       const fBtn = document.getElementById('finishBtn');
       const isOverallFinishAvailable = (currentMode === 'ESAI' && isLast) || (currentMode === 'PG' && isLast && questionsESAI.length === 0);
       fBtn.classList.toggle('hidden', !isOverallFinishAvailable);
-      
+
       updateNavUI();
     }
 
@@ -706,7 +803,7 @@
     function startTimer() {
       timerInterval = setInterval(() => {
         let m = Math.floor(timeLeft / 60), s = timeLeft % 60;
-        document.getElementById('timer').innerText = `${m}:${s < 10 ? '0'+s : s}`;
+        document.getElementById('timer').innerText = `${m}:${s < 10 ? '0' + s : s}`;
         if (timeLeft <= 0) {
           clearInterval(timerInterval);
           finalSubmit("Waktu Habis");
@@ -720,21 +817,20 @@
       clearInterval(timerInterval);
       if (focusGuardInterval) clearInterval(focusGuardInterval);
       timeLeft = 0;
-
       document.getElementById('securityOverlay').style.display = 'none';
       document.getElementById('examPage').innerHTML = "<div class='col-span-12 text-center py-20 font-black text-2xl'>MENGIRIM JAWABAN...<br><span class='text-sm font-normal'>Status: " + statusOverride + "</span></div>";
-      
+
       const res = await callGAS('processFinalSubmit', {
-        kelas: userData.kelas, 
-        row: userData.row, 
-        answers: answers, 
+        kelas: userData.kelas,
+        row: userData.row,
+        answers: answers,
         soalUrl: examConfig.soalUrl,
-        status: statusOverride, 
-        pelanggaran: cheatCount, 
+        status: statusOverride,
+        pelanggaran: cheatCount,
         catatan: cheatLog.join("\n"),
         mapel: selectedMapel
       });
-      
+
       if (res && res.success) {
         alert("Jawaban Berhasil Terkirim!");
         location.reload();
@@ -745,17 +841,14 @@
     }
 
     async function loadRekap(kls) {
-      if(!kls) return;
+      if (!kls) return;
       document.getElementById('absensiDiv').innerHTML = "<p class='text-gray-400 text-sm'>Memuat data kelas...</p>";
       const data = await callGAS('getRekapNilai', { kelas: kls });
       localRekap = data || [];
       let h = '';
       localRekap.forEach((s, i) => {
         const badge = s.pelanggaran > 0 ? `<span class="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full ml-2">${s.pelanggaran}x</span>` : '';
-        h += `<div onclick="viewDetail(${i})" class="p-3 bg-white border rounded-xl cursor-pointer hover:border-emerald-500 font-bold flex justify-between items-center">
-                <span>${s.absen}. ${s.nama}</span>
-                ${badge}
-              </div>`;
+        h += `<div onclick="viewDetail(${i})" class="p-3 bg-white border rounded-xl cursor-pointer hover:border-emerald-500 font-bold flex justify-between items-center"> <span>${s.absen}. ${s.nama}</span> ${badge} </div>`;
       });
       document.getElementById('absensiDiv').innerHTML = h || "<p class='text-gray-400 text-sm'>Tidak ada data siswa.</p>";
     }
@@ -763,20 +856,13 @@
     function viewDetail(i) {
       const s = localRekap[i];
       if (!s) return;
-
-      const statusBadge = s.pelanggaran > 0
-        ? 'bg-red-100 text-red-700 border-red-200'
-        : 'bg-emerald-100 text-emerald-700 border-emerald-200';
-
+      const statusBadge = s.pelanggaran > 0 ? 'bg-red-100 text-red-700 border-red-200' : 'bg-emerald-100 text-emerald-700 border-emerald-200';
       document.getElementById('detailDiv').innerHTML = `
         <h4 class="text-2xl font-black text-gray-800">${s.nama}</h4>
         <div class="flex flex-wrap gap-2 mb-6 mt-3">
           <span class="px-3 py-1 rounded-lg text-xs font-bold bg-blue-100 text-blue-700">Absen: ${s.absen}</span>
-          <span class="px-3 py-1 rounded-lg text-xs font-bold border ${statusBadge}">
-            ${s.status} • Pelanggaran: ${s.pelanggaran}x
-          </span>
+          <span class="px-3 py-1 rounded-lg text-xs font-bold border ${statusBadge}"> ${s.status} • Pelanggaran: ${s.pelanggaran}x </span>
         </div>
-
         <div class="grid grid-cols-2 gap-4 mb-6">
           <div class="bg-white p-4 rounded-2xl border border-gray-200">
             <p class="text-xs font-bold text-gray-400 uppercase">PG Benar</p>
@@ -787,12 +873,10 @@
             <p class="text-3xl font-black text-red-500 mt-1">${s.salah}</p>
           </div>
         </div>
-
         <div class="bg-white p-5 rounded-2xl border border-gray-200 mb-6">
           <p class="text-xs font-bold text-gray-400 uppercase mb-2">Jawaban Esai</p>
           <div class="text-sm text-gray-700 whitespace-pre-line">${s.esai || 'Tidak ada jawaban esai.'}</div>
         </div>
-
         ${s.catatan ? `
           <div class="bg-red-50 border border-red-200 p-4 rounded-2xl">
             <p class="text-xs font-black text-red-700 uppercase mb-1">Log Pelanggaran:</p>

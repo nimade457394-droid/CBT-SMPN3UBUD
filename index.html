@@ -98,7 +98,7 @@
         <div class="bg-amber-50 border border-amber-200 text-amber-800 text-xs text-left p-4 rounded-2xl mb-6 space-y-1">
           <p class="font-black uppercase"><i class="fas fa-exclamation-triangle mr-1"></i> Perhatian Sebelum Mulai:</p>
           <p>• Aktifkan mode <b>Jangan Ganggu (Do Not Disturb)</b> di HP Anda.</p>
-          <p>• Menarik layar atas (notifikasi), membalas pesan WA, atau keluar layar akan otomatis dihitung sebagai <b>Pelanggaran</b> (Maksimal 3x).</p>
+          <p>• Keluar dari layar ujian (pindah aplikasi/tab/minimize/tutup layar) akan <b>mengunci akses ujian Anda</b> dan tidak dapat masuk ulang tanpa reset guru.</p>
           <p>• Setelah ujian dikumpulkan atau diakhiri, mata pelajaran tersebut tidak dapat dikerjakan ulang tanpa izin reset guru.</p>
         </div>
         <select id="mapel" class="w-full border-2 p-4 rounded-2xl mt-2 text-lg font-bold text-gray-700 bg-gray-50">
@@ -265,6 +265,7 @@
     let isWarningActive = false;
     let focusGuardInterval = null;
     let isSubmitting = false;
+    let hasExitedLockSent = false;
 
     async function callGAS(action, data = {}) {
       try {
@@ -341,6 +342,54 @@
       } catch (e) {}
     }
 
+    // Mengunci sesi dan mengirim status keluar sistem ke Apps Script agar tidak bisa login ulang untuk lanjut ujian
+    function lockAndReportExit(reasonText) {
+      if (timeLeft <= 0 || isSubmitting || hasExitedLockSent || !userData.kelas || !userData.row || !selectedMapel) return;
+      hasExitedLockSent = true;
+      clearInterval(timerInterval);
+      if (focusGuardInterval) clearInterval(focusGuardInterval);
+      timeLeft = 0;
+
+      const statusLabel = "Keluar Sistem (Terkunci)";
+      const t = new Date().toLocaleTimeString();
+      const updatedLog = [...cheatLog, `[${t}] ${reasonText}`];
+
+      setExamFinishedLock(statusLabel, selectedMapel);
+      clearExamDraft(selectedMapel);
+
+      const payload = JSON.stringify({
+        action: "markExamExited",
+        kelas: userData.kelas,
+        row: userData.row,
+        status: statusLabel,
+        pelanggaran: cheatCount + 1,
+        catatan: updatedLog.join("\n"),
+        mapel: selectedMapel
+      });
+
+      try {
+        fetch(GAS_URL, {
+          method: "POST",
+          body: payload,
+          keepalive: true
+        }).catch(() => {});
+      } catch (e) {}
+
+      document.getElementById('securityOverlay').style.display = 'none';
+      document.getElementById('examPage').classList.add('hidden');
+      document.getElementById('subjectPage').classList.remove('hidden');
+      const btn = document.getElementById('btnMulai');
+      if (btn) {
+        btn.innerText = "TERKUNCI (HUBUNGI GURU)";
+        btn.disabled = true;
+      }
+      alert(
+        `Akses Ujian Dikunci!\n\n` +
+        `Anda terdeteksi keluar dari sistem (${reasonText}).\n` +
+        `Untuk keamanan integritas ujian, Anda tidak dapat melanjutkan atau masuk ulang ke ujian ini tanpa reset dari guru.`
+      );
+    }
+
     function shuffleArray(array) {
       if (!array) return [];
       for (let i = array.length - 1; i > 0; i--) {
@@ -392,7 +441,7 @@
     }
 
     function triggerViolation(reason, blockMessage) {
-      if (timeLeft <= 0 || isWarningActive || isSubmitting) return;
+      if (timeLeft <= 0 || isWarningActive || isSubmitting || hasExitedLockSent) return;
       isWarningActive = true;
       cheatCount++;
       const t = new Date().toLocaleTimeString();
@@ -431,12 +480,12 @@
     function startFocusGuard() {
       if (focusGuardInterval) clearInterval(focusGuardInterval);
       focusGuardInterval = setInterval(() => {
-        if (timeLeft > 0 && !isSubmitting && !isWarningActive) {
-          if (!document.hasFocus() || document.hidden) {
-            triggerViolation("Menarik Panel Notifikasi / Balas Pesan WA / Kehilangan Fokus", "Terdeteksi membuka panel notifikasi, membalas pesan (WA/Chat), atau keluar dari fokus layar ujian!");
+        if (timeLeft > 0 && !isSubmitting && !hasExitedLockSent) {
+          if (document.hidden) {
+            lockAndReportExit("Keluar Layar / Pindah Aplikasi / Minimize");
           }
         }
-      }, 600);
+      }, 400);
     }
 
     window.addEventListener('keyup', (e) => {
@@ -458,21 +507,21 @@
       }
     });
 
-    window.addEventListener('blur', () => {
-      if (timeLeft > 0) {
-        triggerViolation("Menarik Notifikasi / Quick Reply WA / Overlay Sistem", "Dilarang menarik panel notifikasi atas, membalas pesan WA, atau membuka jendela melayang!");
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && timeLeft > 0 && !isSubmitting) {
+        lockAndReportExit("Keluar Tab / Pindah Aplikasi / Minimize");
       }
     });
 
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden && timeLeft > 0) {
-        triggerViolation("Pindah Tab / Minimize Browser / Buka Aplikasi Lain", "Dilarang berpindah tab, membuka WhatsApp, atau menutup layar ujian!");
+    window.addEventListener('pagehide', () => {
+      if (timeLeft > 0 && !isSubmitting) {
+        lockAndReportExit("Menutup Halaman / Keluar Sistem");
       }
     });
 
     function handleFullscreenChange() {
       const isFullscreen = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement;
-      if (!isFullscreen && timeLeft > 0) {
+      if (!isFullscreen && timeLeft > 0 && !hasExitedLockSent) {
         triggerViolation("Keluar Mode Layar Penuh (Full Screen / Tombol Esc)", "Dilarang keluar dari mode layar penuh (Full Screen) selama ujian berlangsung!");
       }
     }
@@ -483,7 +532,7 @@
     document.addEventListener('MSFullscreenChange', handleFullscreenChange);
 
     window.addEventListener('resize', () => {
-      if (timeLeft > 0) {
+      if (timeLeft > 0 && !hasExitedLockSent) {
         if (window.innerWidth < screen.width * 0.8) {
           document.getElementById('securityReason').innerHTML = "Jangan gunakan Split Screen atau mengecilkan jendela browser!<br>Kembalikan ke layar penuh untuk melanjutkan.";
           document.getElementById('securityOverlay').style.display = 'block';
@@ -504,10 +553,17 @@
       const res = await callGAS('loginUser', { kelas: kls, username: user, password: pass, role: role });
       if (res && res.success) {
         userData = { ...res, kelas: kls, username: user };
+        hasExitedLockSent = false;
+        isSubmitting = false;
         document.getElementById('loginPage').classList.add('hidden');
         if (role === 'siswa') {
           document.getElementById('subjectPage').classList.remove('hidden');
           document.getElementById('welcomeUser').innerText = "Halo, " + res.nama;
+          const btn = document.getElementById('btnMulai');
+          if (btn) {
+            btn.innerText = "MULAI SEKARANG";
+            btn.disabled = false;
+          }
           generateWatermark(res.nama, kls);
         } else {
           document.getElementById('teacherDashboard').classList.remove('hidden');
@@ -658,10 +714,11 @@
     async function startExamSequence() {
       const mapel = document.getElementById('mapel').value;
       selectedMapel = mapel;
+      hasExitedLockSent = false;
 
       const tk = userData.kelas.substring(0, 1);
       const btn = document.getElementById('btnMulai');
-      const prevBtnText = btn.innerText;
+      const prevBtnText = "MULAI SEKARANG";
       btn.innerText = "MEMERIKSA STATUS...";
       btn.disabled = true;
 
@@ -675,11 +732,11 @@
         setExamFinishedLock(statusCheck.status || "Selesai", mapel);
         clearExamDraft(mapel);
         alert(
-          `Akses Ditolak: Hasil ujian ${mapel} sudah tercatat di sistem (${statusCheck.status || "Selesai"}).\n` +
-          `Anda tidak dapat mengerjakan ulang mata pelajaran ini.`
+          `Akses Ditolak: Ujian ${mapel} sudah tercatat terkunci/selesai di sistem (${statusCheck.status || "Selesai"}).\n` +
+          `Anda tidak dapat masuk atau mengerjakan ulang tanpa reset dari guru.`
         );
-        btn.innerText = "MULAI SEKARANG";
-        btn.disabled = false;
+        btn.innerText = "TERKUNCI (HUBUNGI GURU)";
+        btn.disabled = true;
         return;
       }
 
@@ -690,11 +747,11 @@
         const localLock = getExamFinishedLock(mapel);
         if (localLock && localLock.locked) {
           alert(
-            `Akses Ditolak: Ujian ${mapel} sudah tercatat selesai/terkunci (${localLock.status}).\n` +
+            `Akses Ditolak: Ujian ${mapel} sudah tercatat terkunci (${localLock.status}).\n` +
             `Pengerjaan ulang tidak diizinkan.`
           );
-          btn.innerText = "MULAI SEKARANG";
-          btn.disabled = false;
+          btn.innerText = "TERKUNCI (HUBUNGI GURU)";
+          btn.disabled = true;
           return;
         }
       }
@@ -704,7 +761,7 @@
       const config = await callGAS('getExamConfig', { mapel, tingkat: tk });
       if (!config || !config.soalUrl) {
         alert("Soal tidak ditemukan di Sheet Guru! Periksa kembali kesesuaian Nama Mapel dan Tingkat Kelas.");
-        btn.innerText = "MULAI SEKARANG";
+        btn.innerText = prevBtnText;
         btn.disabled = false;
         return;
       }
@@ -718,7 +775,7 @@
       const resQuestions = await callGAS('fetchQuestions', { url: config.soalUrl });
       if (!resQuestions || (!resQuestions.pg.length && !resQuestions.esai.length)) {
         alert("Gagal membaca file Google Doc! Pastikan tautan di Sheet Guru benar dan izin akses sudah 'Anyone with the link can view'.");
-        btn.innerText = "MULAI SEKARANG";
+        btn.innerText = prevBtnText;
         btn.disabled = false;
         return;
       }

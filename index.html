@@ -265,6 +265,7 @@
     let isWarningActive = false;
     let focusGuardInterval = null;
     let isSubmitting = false;
+    let hasExitedSent = false;
 
     async function callGAS(action, data = {}) {
       try {
@@ -302,6 +303,14 @@
       }
     }
 
+    function clearExamFinishedLock(mapelName = "") {
+      const key = `${getSessionStorageKey(mapelName)}_DONE`;
+      try {
+        localStorage.removeItem(key);
+        sessionStorage.removeItem(key);
+      } catch (e) {}
+    }
+
     function saveExamDraft() {
       if (!selectedMapel || isSubmitting) return;
       const key = `${getSessionStorageKey(selectedMapel)}_DRAFT`;
@@ -330,6 +339,35 @@
       const key = `${getSessionStorageKey(mapelName)}_DRAFT`;
       try {
         localStorage.removeItem(key);
+      } catch (e) {}
+    }
+
+    function reportExitWhenLeavingPage(reasonText) {
+      if (timeLeft <= 0 || isSubmitting || hasExitedSent || !userData.kelas || !userData.row || !selectedMapel) return;
+      hasExitedSent = true;
+      saveExamDraft();
+
+      const statusLabel = "Keluar Sistem (Terkunci)";
+      const t = new Date().toLocaleTimeString();
+      const updatedLog = [...cheatLog, `[${t}] ${reasonText}`];
+      setExamFinishedLock(statusLabel, selectedMapel);
+
+      const payload = JSON.stringify({
+        action: "markExamExited",
+        kelas: userData.kelas,
+        row: userData.row,
+        status: statusLabel,
+        pelanggaran: cheatCount + 1,
+        catatan: updatedLog.join("\n"),
+        mapel: selectedMapel
+      });
+
+      try {
+        fetch(GAS_URL, {
+          method: "POST",
+          body: payload,
+          keepalive: true
+        }).catch(() => {});
       } catch (e) {}
     }
 
@@ -406,7 +444,7 @@
 
     function dismissSecurityOverlay() {
       if (!document.hasFocus()) {
-        alert("Tutup panel notifikasi / kotak balas pesan terlebih dahulu sebelum melanjutkan!");
+        alert("Tutup panel notifikasi / kotak balas pesan / aplikasi AI terlebih dahulu sebelum melanjutkan!");
         window.focus();
         return;
       }
@@ -425,7 +463,7 @@
       focusGuardInterval = setInterval(() => {
         if (timeLeft > 0 && !isSubmitting && !isWarningActive) {
           if (!document.hasFocus() || document.hidden) {
-            triggerViolation("Menarik Panel Notifikasi / Balas Pesan WA / Kehilangan Fokus", "Terdeteksi membuka panel notifikasi, membalas pesan (WA/Chat), atau keluar dari fokus layar ujian!");
+            triggerViolation("Menarik Panel Notifikasi / Balas Pesan / Buka AI / Kehilangan Fokus", "Terdeteksi membuka panel notifikasi, aplikasi lain/AI, atau keluar dari fokus layar ujian!");
           }
         }
       }, 600);
@@ -442,23 +480,35 @@
       const isMacScreenshot = e.metaKey && e.shiftKey && ['3', '4', '5'].includes(e.key);
       const isWinSnipping = (e.metaKey || e.key === 'Meta') && e.shiftKey && e.key.toLowerCase() === 's';
       const isDevTools = (e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].includes(e.key.toUpperCase())) || e.key === 'F12';
-      const isPrintOrSave = e.ctrlKey && ['p', 's', 'u'].includes(e.key.toLowerCase());
-      if (e.key === 'PrintScreen' || isMacScreenshot || isWinSnipping || isDevTools || isPrintOrSave) {
+      const isPrintOrSaveOrCopyOrPaste = (e.ctrlKey || e.metaKey) && ['p', 's', 'u', 'c', 'x', 'v', 'a'].includes(e.key.toLowerCase());
+      if (e.key === 'PrintScreen' || isMacScreenshot || isWinSnipping || isDevTools || isPrintOrSaveOrCopyOrPaste) {
         e.preventDefault();
         if (navigator.clipboard) { navigator.clipboard.writeText('AKSES DIBLOKIR').catch(() => {}); }
-        triggerViolation("Pintasan Screenshot/Inspect Terdeteksi", "Kombinasi tombol tidak diizinkan selama ujian berlangsung!");
+        triggerViolation("Pintasan Copy/Paste/AI/Screenshot/Inspect Terdeteksi", "Kombinasi tombol / penyalinan teks tidak diizinkan selama ujian berlangsung!");
       }
     });
 
     window.addEventListener('blur', () => {
       if (timeLeft > 0) {
-        triggerViolation("Menarik Notifikasi / Quick Reply WA / Overlay Sistem", "Dilarang menarik panel notifikasi atas, membalas pesan WA, atau membuka jendela melayang!");
+        triggerViolation("Menarik Notifikasi / Quick Reply / Buka AI / Overlay Sistem", "Dilarang menarik panel notifikasi, membuka aplikasi/AI lain, atau membuka jendela melayang!");
       }
     });
 
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && timeLeft > 0) {
-        triggerViolation("Pindah Tab / Minimize Browser / Buka Aplikasi Lain", "Dilarang berpindah tab, membuka WhatsApp, atau menutup layar ujian!");
+      if (document.hidden && timeLeft > 0 && !isSubmitting) {
+        triggerViolation("Pindah Tab / Minimize Browser / Buka Aplikasi AI", "Dilarang berpindah tab, membuka aplikasi/AI lain, atau menutup layar ujian!");
+      }
+    });
+
+    window.addEventListener('pagehide', () => {
+      if (timeLeft > 0 && !isSubmitting) {
+        reportExitWhenLeavingPage("Keluar Sistem / Menutup Halaman Ujian");
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (timeLeft > 0 && !isSubmitting) {
+        reportExitWhenLeavingPage("Keluar Sistem / Memuat Ulang Halaman Ujian");
       }
     });
 
@@ -496,10 +546,17 @@
       const res = await callGAS('loginUser', { kelas: kls, username: user, password: pass, role: role });
       if (res && res.success) {
         userData = { ...res, kelas: kls, username: user };
+        hasExitedSent = false;
+        isSubmitting = false;
         document.getElementById('loginPage').classList.add('hidden');
         if (role === 'siswa') {
           document.getElementById('subjectPage').classList.remove('hidden');
           document.getElementById('welcomeUser').innerText = "Halo, " + res.nama;
+          const btn = document.getElementById('btnMulai');
+          if (btn) {
+            btn.innerText = "MULAI SEKARANG";
+            btn.disabled = false;
+          }
           generateWatermark(res.nama, kls);
         } else {
           document.getElementById('teacherDashboard').classList.remove('hidden');
@@ -511,48 +568,28 @@
     }
 
     function applyTeacherAssignedScope(res) {
-      const tingkatPairs = [
-        document.getElementById('previewTingkat'),
-        document.getElementById('refreshTingkat')
-      ];
-      const mapelPairs = [
-        document.getElementById('previewMapel'),
-        document.getElementById('refreshMapel')
-      ];
+      const tingkatSel = document.getElementById('previewTingkat');
+      const mapelSel = document.getElementById('previewMapel');
       const infoEl = document.getElementById('teacherAccessInfo');
-
-      tingkatPairs.forEach(sel => { if (sel) sel.disabled = false; });
-      mapelPairs.forEach(sel => { if (sel) sel.disabled = false; });
-
+      if (!tingkatSel || !mapelSel) return;
+      tingkatSel.disabled = false;
+      mapelSel.disabled = false;
       if (res.assignedTingkat) {
         const tkClean = String(res.assignedTingkat).replace(/[^0-9]/g, '');
         if (['7', '8', '9'].includes(tkClean)) {
-          tingkatPairs.forEach(sel => {
-            if (sel) {
-              sel.value = tkClean;
-              sel.disabled = true;
-            }
-          });
+          tingkatSel.value = tkClean;
+          tingkatSel.disabled = true;
         }
       }
-
       if (res.assignedMapel) {
-        mapelPairs.forEach(sel => {
-          if (!sel) return;
-          const matchOpt = Array.from(sel.options).find(
-            opt => opt.value.toLowerCase() === String(res.assignedMapel).trim().toLowerCase()
-          );
-          if (matchOpt) {
-            sel.value = matchOpt.value;
-            sel.disabled = true;
-          }
-        });
+        const matchOpt = Array.from(mapelSel.options).find(opt => opt.value.toLowerCase() === String(res.assignedMapel).trim().toLowerCase());
+        if (matchOpt) {
+          mapelSel.value = matchOpt.value;
+          mapelSel.disabled = true;
+        }
       }
-
-      const activeMapel = mapelPairs[0]?.value || "";
-      const activeTingkat = tingkatPairs[0]?.value || "";
-      if (infoEl && (tingkatPairs[0]?.disabled || mapelPairs[0]?.disabled)) {
-        infoEl.innerText = `Akun guru (${res.nama || 'Guru'}) terhubung ke: ${activeMapel} — Kelas ${activeTingkat}.`;
+      if (infoEl && (tingkatSel.disabled || mapelSel.disabled)) {
+        infoEl.innerText = `Akun guru (${res.nama || 'Guru'}) terhubung ke: ${mapelSel.value} — Kelas ${tingkatSel.value}.`;
       }
     }
 
@@ -661,37 +698,20 @@
       const originalText = btn.innerText;
       btn.innerText = "MEMPERBARUI...";
       btn.disabled = true;
-
       const res = await callGAS('clearCache', { mapel, tingkat });
       alert(res ? res.msg : "Gagal terhubung ke server.");
-
       btn.innerText = originalText;
       btn.disabled = false;
-
-      if (res && res.success) {
-        const prevTingkat = document.getElementById('previewTingkat');
-        const prevMapel = document.getElementById('previewMapel');
-        if (prevTingkat) prevTingkat.value = tingkat;
-        if (prevMapel) prevMapel.value = mapel;
-        await loadTeacherPreview(false);
-      }
     }
 
     async function startExamSequence() {
       const mapel = document.getElementById('mapel').value;
       selectedMapel = mapel;
-
-      const localLock = getExamFinishedLock(mapel);
-      if (localLock && localLock.locked) {
-        alert(
-          `Akses Ditolak: Ujian ${mapel} sudah tercatat selesai/terkunci (${localLock.status}).\n` +
-          `Pengerjaan ulang tidak diizinkan.`
-        );
-        return;
-      }
+      hasExitedSent = false;
 
       const tk = userData.kelas.substring(0, 1);
       const btn = document.getElementById('btnMulai');
+      const prevBtnText = "MULAI SEKARANG";
       btn.innerText = "MEMERIKSA STATUS...";
       btn.disabled = true;
 
@@ -702,23 +722,55 @@
       });
 
       if (statusCheck && statusCheck.alreadySubmitted) {
-        setExamFinishedLock(statusCheck.status || "Selesai", mapel);
-        clearExamDraft(mapel);
+        setExamFinishedLock(statusCheck.status || "Keluar Sistem (Terkunci)", mapel);
         alert(
-          `Akses Ditolak: Hasil ujian ${mapel} sudah tercatat di sistem (${statusCheck.status || "Selesai"}).\n` +
-          `Anda tidak dapat mengerjakan ulang mata pelajaran ini.`
+          `Akses Ditolak: Anda sudah tercatat memiliki sesi/status pada mata pelajaran ${mapel} (${statusCheck.status || "Terkunci"}).\n` +
+          `Untuk masuk ulang pada mapel ${mapel}, hubungi guru agar status mapel tersebut direset.`
         );
-        btn.innerText = "MULAI SEKARANG";
+        btn.innerText = prevBtnText;
         btn.disabled = false;
         return;
       }
+
+      if (!statusCheck || statusCheck.success === false) {
+        const localLock = getExamFinishedLock(mapel);
+        if (localLock && localLock.locked) {
+          alert(
+            `Akses Ditolak: Mata pelajaran ${mapel} sudah tercatat terkunci (${localLock.status}).\n` +
+            `Untuk masuk ulang pada mapel ${mapel}, hubungi guru agar status mapel tersebut direset.`
+          );
+          btn.innerText = prevBtnText;
+          btn.disabled = false;
+          return;
+        }
+      }
+
+      btn.innerText = "MENCATAT SESI...";
+      const startRes = await callGAS('markExamStarted', {
+        kelas: userData.kelas,
+        row: userData.row,
+        mapel: mapel
+      });
+
+      if (startRes && startRes.alreadyLocked) {
+        setExamFinishedLock(startRes.status || "Terkunci", mapel);
+        alert(
+          `Akses Ditolak: Mata pelajaran ${mapel} sudah terkunci di sistem (${startRes.status || "Terkunci"}).\n` +
+          `Hubungi guru untuk mereset status mapel ${mapel}.`
+        );
+        btn.innerText = prevBtnText;
+        btn.disabled = false;
+        return;
+      }
+
+      setExamFinishedLock("Sedang Ujian (Terkunci)", mapel);
 
       btn.innerText = "MEMUAT SOAL...";
       kioskMode();
       const config = await callGAS('getExamConfig', { mapel, tingkat: tk });
       if (!config || !config.soalUrl) {
         alert("Soal tidak ditemukan di Sheet Guru! Periksa kembali kesesuaian Nama Mapel dan Tingkat Kelas.");
-        btn.innerText = "MULAI SEKARANG";
+        btn.innerText = prevBtnText;
         btn.disabled = false;
         return;
       }
@@ -740,7 +792,7 @@
       const resQuestions = await callGAS('fetchQuestions', { url: config.soalUrl });
       if (!resQuestions || (!resQuestions.pg.length && !resQuestions.esai.length)) {
         alert("Gagal membaca file Google Doc! Pastikan tautan di Sheet Guru benar dan izin akses sudah 'Anyone with the link can view'.");
-        btn.innerText = "MULAI SEKARANG";
+        btn.innerText = prevBtnText;
         btn.disabled = false;
         return;
       }
@@ -756,6 +808,8 @@
       }
       document.getElementById('subjectPage').classList.add('hidden');
       document.getElementById('examPage').classList.remove('hidden');
+      btn.innerText = prevBtnText;
+      btn.disabled = false;
     }
 
     function switchMode(mode) {

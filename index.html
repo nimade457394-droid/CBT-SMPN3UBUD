@@ -302,6 +302,14 @@
       }
     }
 
+    function clearExamFinishedLock(mapelName = "") {
+      const key = `${getSessionStorageKey(mapelName)}_DONE`;
+      try {
+        localStorage.removeItem(key);
+        sessionStorage.removeItem(key);
+      } catch (e) {}
+    }
+
     function saveExamDraft() {
       if (!selectedMapel || isSubmitting) return;
       const key = `${getSessionStorageKey(selectedMapel)}_DRAFT`;
@@ -651,17 +659,9 @@
       const mapel = document.getElementById('mapel').value;
       selectedMapel = mapel;
 
-      const localLock = getExamFinishedLock(mapel);
-      if (localLock && localLock.locked) {
-        alert(
-          `Akses Ditolak: Ujian ${mapel} sudah tercatat selesai/terkunci (${localLock.status}).\n` +
-          `Pengerjaan ulang tidak diizinkan.`
-        );
-        return;
-      }
-
       const tk = userData.kelas.substring(0, 1);
       const btn = document.getElementById('btnMulai');
+      const prevBtnText = btn.innerText;
       btn.innerText = "MEMERIKSA STATUS...";
       btn.disabled = true;
 
@@ -683,6 +683,22 @@
         return;
       }
 
+      clearExamFinishedLock(mapel);
+      clearExamDraft(mapel);
+
+      if (!statusCheck) {
+        const localLock = getExamFinishedLock(mapel);
+        if (localLock && localLock.locked) {
+          alert(
+            `Akses Ditolak: Ujian ${mapel} sudah tercatat selesai/terkunci (${localLock.status}).\n` +
+            `Pengerjaan ulang tidak diizinkan.`
+          );
+          btn.innerText = "MULAI SEKARANG";
+          btn.disabled = false;
+          return;
+        }
+      }
+
       btn.innerText = "MEMUAT SOAL...";
       kioskMode();
       const config = await callGAS('getExamConfig', { mapel, tingkat: tk });
@@ -694,18 +710,10 @@
       }
 
       examConfig = config;
-      const savedDraft = loadExamDraft(mapel);
-      if (savedDraft && typeof savedDraft.timeLeft === 'number' && savedDraft.timeLeft > 0) {
-        answers = savedDraft.answers || {};
-        timeLeft = savedDraft.timeLeft;
-        cheatCount = savedDraft.cheatCount || 0;
-        cheatLog = Array.isArray(savedDraft.cheatLog) ? savedDraft.cheatLog : [];
-      } else {
-        answers = {};
-        timeLeft = (config.durasi || 60) * 60;
-        cheatCount = 0;
-        cheatLog = [];
-      }
+      answers = {};
+      timeLeft = (config.durasi || 60) * 60;
+      cheatCount = 0;
+      cheatLog = [];
 
       const resQuestions = await callGAS('fetchQuestions', { url: config.soalUrl });
       if (!resQuestions || (!resQuestions.pg.length && !resQuestions.esai.length)) {
@@ -726,6 +734,8 @@
       }
       document.getElementById('subjectPage').classList.add('hidden');
       document.getElementById('examPage').classList.remove('hidden');
+      btn.innerText = prevBtnText;
+      btn.disabled = false;
     }
 
     function switchMode(mode) {

@@ -99,7 +99,7 @@
           <p class="font-black uppercase"><i class="fas fa-exclamation-triangle mr-1"></i> Perhatian Sebelum Mulai:</p>
           <p>• Aktifkan mode <b>Jangan Ganggu (Do Not Disturb)</b> di HP Anda.</p>
           <p>• Keluar layar / notifikasi saat sistem terbuka dihitung <b>Pelanggaran</b> (Maksimal 3x).</p>
-          <p>• Jika keluar sistem lalu mencoba masuk ulang pada <b>mapel yang sama</b>, akses diblokir kecuali sudah direset guru.</p>
+          <p>• Jika benar-benar keluar sistem lalu login ulang pada <b>mapel yang sama</b>, akses diblokir kecuali sudah direset guru.</p>
         </div>
         <select id="mapel" class="w-full border-2 p-4 rounded-2xl mt-2 text-lg font-bold text-gray-700 bg-gray-50">
           <option>Matematika</option><option>Bahasa Indonesia</option><option>PPKN</option><option>Seni/Prakarya</option>
@@ -342,7 +342,7 @@
       } catch (e) {}
     }
 
-    // Dicatat saat siswa menutup/keluar dari halaman ujian agar masuk ulang pada mapel yang sama diblokir tanpa reset guru,
+    // Dicatat saat siswa benar-benar keluar dari halaman ujian (tutup/keluar sistem) agar login ulang pada mapel yang sama diblokir tanpa reset guru,
     // sedangkan draf jawaban tetap disimpan di localStorage agar bisa dilanjutkan jika diizinkan.
     function reportExitWhenLeavingPage(reasonText) {
       if (timeLeft <= 0 || isSubmitting || hasExitedSent || !userData.kelas || !userData.row || !selectedMapel) return;
@@ -505,6 +505,12 @@
     window.addEventListener('pagehide', () => {
       if (timeLeft > 0 && !isSubmitting) {
         reportExitWhenLeavingPage("Keluar Sistem / Menutup Halaman Ujian");
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (timeLeft > 0 && !isSubmitting) {
+        reportExitWhenLeavingPage("Keluar Sistem / Memuat Ulang Halaman Ujian");
       }
     });
 
@@ -718,30 +724,30 @@
       });
 
       if (statusCheck && statusCheck.alreadySubmitted) {
-        setExamFinishedLock(statusCheck.status || "Selesai", mapel);
+        setExamFinishedLock(statusCheck.status || "Keluar Sistem (Terkunci)", mapel);
         alert(
-          `Akses Ditolak: Ujian ${mapel} sudah tercatat terkunci/selesai di sistem (${statusCheck.status || "Selesai"}).\n` +
-          `Anda tidak dapat mengerjakan ulang mata pelajaran ${mapel} tanpa reset dari guru.`
+          `Akses Ditolak: Anda sudah tercatat keluar sistem/selesai pada mata pelajaran ${mapel} (${statusCheck.status || "Terkunci"}).\n` +
+          `Untuk masuk ulang pada mapel ${mapel}, hubungi guru agar status mapel tersebut direset.`
         );
         btn.innerText = prevBtnText;
         btn.disabled = false;
         return;
       }
 
-      clearExamFinishedLock(mapel);
-
       if (!statusCheck || statusCheck.success === false) {
         const localLock = getExamFinishedLock(mapel);
         if (localLock && localLock.locked) {
           alert(
-            `Akses Ditolak: Ujian ${mapel} sudah tercatat terkunci (${localLock.status}).\n` +
-            `Pengerjaan ulang mata pelajaran ${mapel} tidak diizinkan tanpa reset guru.`
+            `Akses Ditolak: Mata pelajaran ${mapel} sudah tercatat terkunci (${localLock.status}).\n` +
+            `Untuk masuk ulang pada mapel ${mapel}, hubungi guru agar status mapel tersebut direset.`
           );
           btn.innerText = prevBtnText;
           btn.disabled = false;
           return;
         }
       }
+
+      clearExamFinishedLock(mapel);
 
       btn.innerText = "MEMUAT SOAL...";
       kioskMode();
